@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Provider_DisplayName" xml:space="preserve"><value>Grok（SuperGrok）</value></data>
+  <data name="Provider_Description" xml:space="preserve"><value>登录 SuperGrok 或 X Premium+，使用订阅额度。</value></data>
+  <data name="Error_SignInRequired" xml:space="preserve"><value>请重新登录这个助手所选的 Grok 账号。</value></data>
+  <data name="Error_PermissionDenied" xml:space="preserve"><value>当前订阅无法访问这个接口。如果 api.x.ai 拒绝登录，请把接口改成 https://cli-chat-proxy.grok.com/v1。</value></data>
+  <data name="Error_UsageLimit" xml:space="preserve"><value>这个 Grok 账号的订阅额度已用完，等额度恢复后再试。</value></data>
+  <data name="Settings_Accounts_Header" xml:space="preserve"><value>Grok 账号</value></data>
+  <data name="Settings_Accounts_Description" xml:space="preserve"><value>管理已登录的 SuperGrok 或 X Premium+ 账号，并在需要时重新登录。</value></data>
+</root>

@@ -1,0 +1,52 @@
+<Project Sdk="Everywhere.Modding.Sdk/1.0.0-beta.3">
+
+  <PropertyGroup>
+    <NingVersionFile>$(MSBuildThisFileDirectory)VERSION.semver</NingVersionFile>
+    <NingVersion Condition="Exists('$(NingVersionFile)')">$([System.IO.File]::ReadAllText('$(NingVersionFile)').Trim())</NingVersion>
+    <Version Condition="'$(NingVersion)' != ''">$(NingVersion)</Version>
+    <Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
+    <NingFileVersion>$([System.Text.RegularExpressions.Regex]::Match('$(Version)', '^[^+]+').Value)</NingFileVersion>
+
+    <TargetFramework>net11.0</TargetFramework>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+
+    <EverywhereHost Condition="'$(EverywhereHost)' == ''">$(MSBuildThisFileDirectory)Everywhere</EverywhereHost>
+    <EverywhereHostVersion>[1.0.0-0,)</EverywhereHostVersion>
+
+    <EverywhereModId>luoning.grok-oauth</EverywhereModId>
+    <EverywhereModCategory>general</EverywhereModCategory>
+    <EverywhereModEntryType>CommunityMods.LuoningGrokOauth.LuoningGrokOauthMod</EverywhereModEntryType>
+    <EverywhereModAuthor>luoning</EverywhereModAuthor>
+    <EverywhereModHomepage>https://github.com/Luoning77/grok-oauth-for-everywhere</EverywhereModHomepage>
+    <EverywhereModRepository>https://github.com/Luoning77/grok-oauth-for-everywhere</EverywhereModRepository>
+    <EverywhereModLicense>AGPL-3.0-only</EverywhereModLicense>
+    <EverywhereModLicenseFile>LICENSE</EverywhereModLicenseFile>
+    <EverywhereModIcon>Assets/Icon.svg</EverywhereModIcon>
+    <EverywhereI18NNamespace>CommunityMods.LuoningGrokOauth.I18N</EverywhereI18NNamespace>
+    <RootNamespace>CommunityMods.LuoningGrokOauth</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EverywhereModLocalization Include="en">
+      <Name>Grok OAuth</Name>
+      <Description>Sign in with a SuperGrok or X Premium+ account via xAI OAuth and use the subscription quota in Everywhere.</Description>
+      <Readme>README_EN.md</Readme>
+    </EverywhereModLocalization>
+    <EverywhereModLocalization Include="zh-hans">
+      <Name>Grok OAuth</Name>
+      <Description>通过 xAI OAuth 登录 SuperGrok 或 X Premium+ 账号，在 Everywhere 中使用订阅额度。</Description>
+      <Readme>README.md</Readme>
+    </EverywhereModLocalization>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="LICENSE" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="_NingPackageFileName" BeforeTargets="_EverywherePrepareStageInputs" Condition="'$(NingFileVersion)' != ''">
+    <PropertyGroup>
+      <EverywhereModPackagePath>$([System.IO.Path]::Combine('$(OutputPath)', '$(EverywhereModId)-$(NingFileVersion).zip'))</EverywhereModPackagePath>
+    </PropertyGroup>
+  </Target>
+
+</Project>
