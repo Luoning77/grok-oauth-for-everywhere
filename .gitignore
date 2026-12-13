@@ -1,0 +1,35 @@
+# .NET 构建产物
+bin/
+obj/
+artifacts/
+TestResults/
+*.binlog
+
+# 本地宿主与重建
+Everywhere/
+Everywhere.local.props
+host-dl/
+host-expanded/
+
+# 版本生成文件（scripts/generate-version.mjs 产出）
+VERSION
+VERSION.semver
+
+# 本地任务交接
+prompt.md
+
+# 发布物
+dist/
+*.nupkg
+*.snupkg
+
+# IDE
+.idea/
+.vscode/
+*.user
+*.suo
+*.DotSettings.user
+
+# OS
+.DS_Store
+Thumbs.db
