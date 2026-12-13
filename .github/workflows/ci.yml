@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - LICENSE
+      - .gitignore
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - LICENSE
+      - .gitignore
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Prepare Everywhere host
+        uses: ./.github/actions/prepare-host
+
+      # 静态检查与构建：警告按错误处理，任一失败即整次失败。
+      - name: Static analysis and build
+        run: >
+          dotnet build -c Release -warnaserror
+          "-p:EverywhereHost=$EVERYWHERE_HOST"
+
+      # 格式检查。本仓库无 .editorconfig，按 SDK 默认规则校验。
+      - name: Format check
+        run: >
+          dotnet format Luoning.GrokOAuth.csproj --verify-no-changes --no-restore
+
+      # 测试：本仓库只有一个 mod 项目，没有测试工程，故不执行测试。

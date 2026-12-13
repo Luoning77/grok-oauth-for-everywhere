@@ -1,0 +1,59 @@
+name: Prepare Everywhere host
+description: Generate VERSION from git history and fetch a packaged Everywhere build to compile against.
+
+runs:
+  using: composite
+  steps:
+    - name: Generate VERSION
+      shell: bash
+      run: node scripts/generate-version.mjs
+
+    - name: Resolve host release
+      id: release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        tag="$(gh release list --repo Sylinko/Everywhere --limit 30 --json tagName,isPrerelease \
+          --jq '[.[] | select(.isPrerelease)][0].tagName')"
+        test -n "$tag"
+        echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+    - name: Restore cached host
+      id: host-cache
+      uses: actions/cache@v4
+      with:
+        path: host-expanded
+        key: everywhere-host-${{ steps.release.outputs.tag }}
+
+    - name: Download host
+      if: steps.host-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        gh release download "${{ steps.release.outputs.tag }}" --repo Sylinko/Everywhere \
+          --pattern "*macOS-arm64-*.pkg" --dir host-dl
+        pkgutil --expand-full host-dl/*.pkg host-expanded
+
+    - name: Restore NuGet cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'nuget.config') }}
+
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: "11.0.x"
+
+    - name: Export host path
+      shell: bash
+      run: |
+        set -euo pipefail
+        app="$(find host-expanded -maxdepth 6 -type d -name "Everywhere.app" | head -1)"
+        test -n "$app"
+        test -f "$app/Contents/MonoBundle/mod-host.json"
+        echo "EVERYWHERE_HOST=${{ github.workspace }}/$app" >> "$GITHUB_ENV"
