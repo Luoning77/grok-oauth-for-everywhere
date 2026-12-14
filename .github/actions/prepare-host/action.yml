@@ -22,7 +22,7 @@ runs:
 
     - name: Restore cached host
       id: host-cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: host-expanded
         key: everywhere-host-${{ steps.release.outputs.tag }}
@@ -39,13 +39,13 @@ runs:
         pkgutil --expand-full host-dl/*.pkg host-expanded
 
     - name: Restore NuGet cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ~/.nuget/packages
         key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'nuget.config') }}
 
     - name: Set up .NET
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: "11.0.x"
 
