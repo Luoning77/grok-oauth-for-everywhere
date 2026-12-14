@@ -64,7 +64,7 @@ internal sealed class GrokModelCatalog(GrokAccountClient accounts, IAuthenticati
         try
         {
             var inner = httpHandlerFactory.CreateHandler();
-            using var http = new HttpClient(new GrokAuthHttpHandler(session, lifetime) { InnerHandler = inner }, disposeHandler: true)
+            using var http = new HttpClient(GrokResourceHandler.Create(session, lifetime, inner), disposeHandler: true)
             {
                 Timeout = TimeSpan.FromSeconds(20)
             };

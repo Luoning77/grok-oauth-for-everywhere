@@ -4,7 +4,7 @@ using Everywhere.Authentication;
 
 namespace CommunityMods.LuoningGrokOauth.Auth;
 
-internal sealed class GrokSession(ICredentialPersistence store, HttpClient transport)
+internal sealed class GrokSession(ICredentialPersistence store, HttpClient transport, GrokIdentityValidator identity)
     : AuthenticationSession(store, TimeSpan.FromMinutes(2))
 {
     protected override bool UsesRotatingRefreshTokens => true;
@@ -22,6 +22,18 @@ internal sealed class GrokSession(ICredentialPersistence store, HttpClient trans
             },
             cancellationToken).ConfigureAwait(false);
 
+        var grant = ReadGrant(credentials.Metadata);
+        if (response.IdToken is { Length: > 0 } idToken)
+        {
+            var verified = await identity.ValidateAsync(idToken, grant?.Nonce, cancellationToken).ConfigureAwait(false);
+            if (grant?.Subject is { Length: > 0 } subject &&
+                !string.Equals(verified.Subject, subject, StringComparison.Ordinal))
+            {
+                throw new AuthenticationException(
+                    new AuthenticationFailure(AuthenticationRecovery.SignIn, GrokIdTokenCodes.SubjectMismatch));
+            }
+        }
+
         return Normalize(response, credentials, receivedAt);
     }
 
@@ -32,46 +44,52 @@ internal sealed class GrokSession(ICredentialPersistence store, HttpClient trans
             return true;
         }
 
-        try
+        using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ShutdownToken);
+        bounded.CancelAfter(TimeSpan.FromSeconds(15));
+        var endpoint = await identity.GetRevocationEndpointAsync(bounded.Token).ConfigureAwait(false);
+
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, GrokProtocol.RevokeEndpoint)
+            try
             {
-                Content = new FormUrlEncodedContent(new Dictionary<string, string>
+                using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
                 {
-                    ["token"] = credentials.RefreshToken,
-                    ["token_type_hint"] = "refresh_token",
-                    ["client_id"] = GrokProtocol.ClientId
-                })
-            };
-            var response = await SendAsync(transport, request, cancellationToken).ConfigureAwait(false);
-            return (int)response.Status is >= 200 and <= 299;
+                    Content = new FormUrlEncodedContent(new Dictionary<string, string>
+                    {
+                        ["token"] = credentials.RefreshToken,
+                        ["token_type_hint"] = "refresh_token",
+                        ["client_id"] = GrokProtocol.ClientId
+                    })
+                };
+                var response = await SendAsync(transport, request, bounded.Token).ConfigureAwait(false);
+                if (response.Status == HttpStatusCode.OK)
+                {
+                    return response.Body.Length == 0 && !credentials.RenewalPending;
+                }
+
+                if ((int)response.Status < 500)
+                {
+                    return false;
+                }
+            }
+            catch (HttpRequestException)
+            {
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250 * (1 << attempt)), bounded.Token).ConfigureAwait(false);
         }
-        catch (HttpRequestException)
-        {
-            return false;
-        }
+
+        return false;
     }
 
-    protected override AuthenticationFailure ClassifyTokenError(HttpStatusCode status, string? code, string? requestId)
-    {
-        if (code is "invalid_grant" or "invalid_token" or "invalid_refresh_token" or
-            "refresh_token_expired" or "refresh_token_invalidated" or "refresh_token_reused")
-        {
-            return new AuthenticationFailure(AuthenticationRecovery.SignIn, code, status, requestId);
-        }
-
-        return new AuthenticationFailure(
-            AuthenticationRecovery.RetryLater,
-            code ?? $"http_{(int)status}",
-            status,
-            requestId);
-    }
+    protected override AuthenticationFailure ClassifyTokenError(HttpStatusCode status, string? code, string? requestId) =>
+        GrokErrors.FromCode(code, status, requestId, null);
 
     private Task<(GrokTokenResponse Response, DateTimeOffset ReceivedAt)> RequestTokenAsync(
         Dictionary<string, string> values,
         CancellationToken cancellationToken)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, GrokProtocol.TokenEndpoint)
+        var request = new HttpRequestMessage(HttpMethod.Post, GrokProtocol.RequireAuthEndpoint(GrokProtocol.TokenEndpoint))
         {
             Content = new FormUrlEncodedContent(values)
         };
@@ -112,9 +130,11 @@ internal sealed class GrokSession(ICredentialPersistence store, HttpClient trans
         };
     }
 
-    internal static TokenCredentials WithSubject(TokenCredentials credentials, string subject)
+    internal static TokenCredentials WithGrant(TokenCredentials credentials, string subject, string nonce)
     {
-        var metadata = JsonSerializer.Serialize(new GrokIdentity { Subject = subject }, GrokJsonContext.Default.GrokIdentity);
+        var metadata = JsonSerializer.Serialize(
+            new GrokGrant { Subject = subject, Nonce = nonce },
+            GrokJsonContext.Default.GrokGrant);
         return new TokenCredentials
         {
             AccessToken = credentials.AccessToken,
@@ -123,5 +143,22 @@ internal sealed class GrokSession(ICredentialPersistence store, HttpClient trans
             ExpiresAt = credentials.ExpiresAt,
             Metadata = metadata
         };
+    }
+
+    internal static GrokGrant? ReadGrant(string? metadata)
+    {
+        if (string.IsNullOrEmpty(metadata))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize(metadata, GrokJsonContext.Default.GrokGrant);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 }

@@ -10,6 +10,7 @@
 - `.github/actions/prepare-host`：CI 与 Release 共用的宿主准备步骤。
 - `.github/workflows/ci.yml`：只做检查。`.github/workflows/release.yml`：只做发布。
 - `README.md` 为中文说明，`README_EN.md` 为英文说明。
+- `docs/mod/README.md` 与 `docs/mod/README.zh-Hans.md`：模组详情页说明，经 csproj 的 `EverywhereModLocalization/Readme` 打包进模组。详情页渲染禁用 HTML 与本地链接，只允许 HTTPS 图片与链接，因此这两份文件独立成篇，不复用根目录 README。
 
 ## 技术栈
 

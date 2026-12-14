@@ -22,6 +22,8 @@ internal sealed class GrokAuthenticationProvider(GrokAccountClient accounts, Gro
 
     public ColoredIcon Icon => GrokIcon;
 
+    public bool SupportsCustomRequestHeaders => false;
+
     public event EventHandler? Changed
     {
         add => accounts.AccountsChanged += value;
@@ -96,7 +98,29 @@ internal sealed class GrokAuthenticationProvider(GrokAccountClient accounts, Gro
                 new DynamicLocaleKey(LocaleKey.Error_SignInRequired));
         }
 
-        return new GrokAuthHttpHandler(session, lifetime) { InnerHandler = innerHandler };
+        return GrokResourceHandler.Create(session, lifetime, innerHandler);
+    }
+
+    public void EnrichExceptionEvidence(ChatExceptionEvidence evidence)
+    {
+        var failure = Enumerate(evidence.OriginalException).OfType<AuthenticationException>().FirstOrDefault()?.Failure;
+        evidence.ResponseBody = null;
+        if (failure is null)
+        {
+            evidence.ErrorCode = GrokDiagnostics.Identifier(evidence.ErrorCode);
+            evidence.ErrorType = GrokDiagnostics.Identifier(evidence.ErrorType);
+            evidence.RequestId = GrokDiagnostics.Identifier(evidence.RequestId);
+            evidence.Parameter = GrokDiagnostics.Identifier(evidence.Parameter);
+            evidence.ErrorMessage = GrokDiagnostics.Message(evidence.ErrorMessage);
+            return;
+        }
+
+        evidence.StatusCode ??= failure.Status;
+        evidence.ErrorCode = GrokDiagnostics.Identifier(failure.Code) ?? "unknown_error";
+        evidence.ErrorType = GrokDiagnostics.Identifier(evidence.ErrorType);
+        evidence.RequestId = GrokDiagnostics.Identifier(failure.RequestId);
+        evidence.Parameter = GrokDiagnostics.Identifier(failure.Parameter);
+        evidence.ErrorMessage = GrokDiagnostics.Message(failure.Detail) ?? evidence.ErrorCode;
     }
 
     public HandledChatException? NormalizeException(ChatExceptionEvidence evidence)

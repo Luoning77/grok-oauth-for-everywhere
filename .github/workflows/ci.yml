@@ -29,7 +29,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -42,9 +42,31 @@ jobs:
           dotnet build -c Release -warnaserror
           "-p:EverywhereHost=$EVERYWHERE_HOST"
 
+      # 白名单、错误过滤和身份令牌校验。宿主已在上一步准备好。
+      - name: Test
+        run: >
+          dotnet test tests/Luoning.GrokOAuth.Tests/Luoning.GrokOAuth.Tests.csproj
+          -c Release -warnaserror
+          "-p:EverywhereHost=$EVERYWHERE_HOST"
+
       # 格式检查。本仓库无 .editorconfig，按 SDK 默认规则校验。
       - name: Format check
-        run: >
+        run: |
           dotnet format Luoning.GrokOAuth.csproj --verify-no-changes --no-restore
+          dotnet format tests/Luoning.GrokOAuth.Tests/Luoning.GrokOAuth.Tests.csproj --verify-no-changes --no-restore
 
-      # 测试：本仓库只有一个 mod 项目，没有测试工程，故不执行测试。
+      # 合并请求附上可安装的测试包，不创建 Release，也不打标签。
+      - name: Pack test build
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          dotnet build -c Release -t:EverywherePack -warnaserror "-p:EverywhereHost=$EVERYWHERE_HOST"
+          sha256sum bin/Release/*/*.zip
+
+      - name: Upload test package
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: luoning-grok-oauth-test
+          path: bin/Release/**/*.zip
+          if-no-files-found: error
