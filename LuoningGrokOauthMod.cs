@@ -47,7 +47,7 @@ public sealed class LuoningGrokOauthMod : IMod, IAsyncDisposable
             _settingsRegistration = settingsRegistry.Register(context, () => settings.SettingsItems);
         }
 
-        return new ValueTask(RestoreAsync(accounts, cancellationToken));
+        return new ValueTask(RestoreAsync(accounts, catalog, cancellationToken));
     }
 
     public async ValueTask DisposeAsync()
@@ -81,7 +81,10 @@ public sealed class LuoningGrokOauthMod : IMod, IAsyncDisposable
         }
     }
 
-    private static async Task RestoreAsync(GrokAccountClient accounts, CancellationToken cancellationToken)
+    private static async Task RestoreAsync(
+        GrokAccountClient accounts,
+        GrokModelCatalog catalog,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -93,6 +96,15 @@ public sealed class LuoningGrokOauthMod : IMod, IAsyncDisposable
         }
         catch (Exception)
         {
+            return;
+        }
+
+        foreach (var account in accounts.ListAccounts())
+        {
+            if (account.Connected)
+            {
+                catalog.RefreshInBackground(account.Id);
+            }
         }
     }
 

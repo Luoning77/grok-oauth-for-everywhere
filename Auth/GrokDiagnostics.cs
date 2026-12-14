@@ -28,9 +28,7 @@ internal static class GrokDiagnostics
         }
 
         var trimmed = value.Trim();
-        if (trimmed.Contains("Bearer ", StringComparison.OrdinalIgnoreCase) ||
-            trimmed.Contains("sk-", StringComparison.OrdinalIgnoreCase) ||
-            trimmed.Contains("eyJ", StringComparison.Ordinal))
+        if (ContainsSecret(trimmed))
         {
             return null;
         }
@@ -67,5 +65,34 @@ internal static class GrokDiagnostics
         }
 
         return count == 0 ? null : new string(buffer[..count]).TrimEnd();
+    }
+
+    private static bool ContainsSecret(string value)
+    {
+        if (value.Contains("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+            value.Contains("eyJ", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        const string tokenPrefix = "sk-";
+        var index = 0;
+        while (index <= value.Length - tokenPrefix.Length)
+        {
+            var found = value.IndexOf(tokenPrefix, index, StringComparison.OrdinalIgnoreCase);
+            if (found < 0)
+            {
+                return false;
+            }
+
+            if (found == 0 || !char.IsAsciiLetterOrDigit(value[found - 1]))
+            {
+                return true;
+            }
+
+            index = found + 1;
+        }
+
+        return false;
     }
 }

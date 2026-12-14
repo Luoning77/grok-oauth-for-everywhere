@@ -62,9 +62,9 @@ internal sealed class GrokSession(ICredentialPersistence store, HttpClient trans
                     })
                 };
                 var response = await SendAsync(transport, request, bounded.Token).ConfigureAwait(false);
-                if (response.Status == HttpStatusCode.OK)
+                if (IsConfirmedRevocation(response.Status, response.Body))
                 {
-                    return response.Body.Length == 0 && !credentials.RenewalPending;
+                    return !credentials.RenewalPending;
                 }
 
                 if ((int)response.Status < 500)
@@ -84,6 +84,60 @@ internal sealed class GrokSession(ICredentialPersistence store, HttpClient trans
 
     protected override AuthenticationFailure ClassifyTokenError(HttpStatusCode status, string? code, string? requestId) =>
         GrokErrors.FromCode(code, status, requestId, null);
+
+    internal static bool IsConfirmedRevocation(HttpStatusCode status, ReadOnlySpan<byte> body)
+    {
+        if (status == HttpStatusCode.NoContent)
+        {
+            return true;
+        }
+
+        if (status != HttpStatusCode.OK)
+        {
+            return false;
+        }
+
+        return IsBlank(body) || IsSuccessObject(body);
+    }
+
+    private static bool IsBlank(ReadOnlySpan<byte> body)
+    {
+        foreach (var value in body)
+        {
+            if (value is not (byte)' ' and not (byte)'\t' and not (byte)'\r' and not (byte)'\n')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsSuccessObject(ReadOnlySpan<byte> body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body.ToArray());
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return false;
+            }
+
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if (property.NameEquals("error") || property.NameEquals("error_description"))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
 
     private Task<(GrokTokenResponse Response, DateTimeOffset ReceivedAt)> RequestTokenAsync(
         Dictionary<string, string> values,

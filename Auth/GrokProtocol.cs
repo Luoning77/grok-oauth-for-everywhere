@@ -17,6 +17,7 @@ internal static class GrokProtocol
     public const string DiscoveryEndpoint = "https://auth.x.ai/.well-known/openid-configuration";
     public const string JwksEndpoint = "https://auth.x.ai/.well-known/jwks.json";
     public const string ApiBase = "https://api.x.ai/v1";
+    public const string ProxyApiBase = "https://cli-chat-proxy.grok.com/v1";
 
     public static bool IsSubscriptionHost(string host) =>
         host.Equals("api.x.ai", StringComparison.OrdinalIgnoreCase) ||
