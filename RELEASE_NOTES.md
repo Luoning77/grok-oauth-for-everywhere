@@ -1,17 +1,15 @@
 ## 中文
 
-- 令牌只会附加到 `api.x.ai` 与 `cli-chat-proxy.grok.com` 上三条 HTTPS 请求（`/v1/models`、`/v1/responses`、`/v1/chat/completions`），路径先规范化，带查询串或其他路径的请求直接拒绝。
-- 身份令牌改为按 ES256 验签，并核对签发方、受众、有效期与 `nonce`；任一项不通过都会给出具体错误码，例如 `id_token_aud_mismatch`。
-- 退出登录时先从 OIDC 发现文档取撤销地址，失败则回退，最多重试 3 次；本地令牌确认清除后才从账号列表移除。
-- 服务端返回的错误先过滤字符并限制长度再显示，助手配置的自定义请求头不再随请求发出。
-- 模组详情页改用独立的中英说明，安装后即可看到启用步骤、接口配置、安全边界与风险说明，不再是会被显示成标签的项目 README。
-- 新增测试工程覆盖路由白名单、错误过滤与身份令牌校验，合并请求附可安装的测试包，工作流里的 action 升级到当前最新大版本。
+- 模型目录刷新改为先请求 `api.x.ai/v1/models`，失败或没有可用模型时回退到 `cli-chat-proxy.grok.com/v1/models`；内置列表不再标记为权威列表，避免把预设里其他模型误判为不可用；启动时恢复出已登录账号后会自动刷新目录。
+- 错误提示按类别细分：没有 HTTP 状态码的本地失败也能识别成权限拒绝、配置无效、凭据存储故障或需要重新登录，不再一律落到「未知错误」；新增「当前订阅不支持所选模型或能力」的提示。
+- 修复服务端错误消息里出现 `task-`、`disk-`、`ask-`、`mask-` 这类普通单词时被误当成 `sk-` 密钥前缀、导致整条消息被清空的问题。
+- 等待浏览器回调期间卸载或禁用模组，不再从登录锁的释放处抛出 `ObjectDisposedException` 掩盖真正的取消或登录错误。
+- 退出登录时，撤销接口返回 `204`、空白响应或 `{}` 也视为撤销成功，不再因为响应体不是空的就判定失败。
 
 ## English
 
-- Tokens are attached only to three HTTPS requests on `api.x.ai` and `cli-chat-proxy.grok.com` (`/v1/models`, `/v1/responses`, `/v1/chat/completions`). Paths are normalized, and queries or any other path are rejected.
-- ID tokens are now signature-checked with ES256, together with the issuer, audience, expiry, and `nonce`. A failed check reports a specific code such as `id_token_aud_mismatch`.
-- Sign-out resolves the revocation endpoint from the OIDC discovery document, falls back when needed, and retries up to three times. The account is removed only after local tokens are confirmed deleted.
-- Server errors are character-filtered and length-capped before display, and custom request headers configured on the assistant are no longer sent.
-- The mod details page ships its own English and Simplified Chinese guide covering setup, endpoint settings, security boundaries, and the risk notice, instead of the HTML GitHub README.
-- A new test project covers the route allow-list, error filtering, and ID token validation, pull requests get an installable test package, and the workflow actions are upgraded to their current majors.
+- Catalog refresh now asks `api.x.ai/v1/models` first and falls back to `cli-chat-proxy.grok.com/v1/models` when that call fails or returns no usable models. The built-in list is no longer marked authoritative, so preset models it does not know about are no longer reported as unavailable, and restored accounts refresh the catalog after startup.
+- Error messages are classified more precisely: local failures without an HTTP status code now surface as permission denied, invalid configuration, credential storage failure, or sign-in required instead of falling through to an unknown error, and a new message covers models the subscription does not support.
+- Server error messages containing ordinary words such as `task-`, `disk-`, `ask-`, and `mask-` are no longer mistaken for the `sk-` token prefix, which used to clear the whole message.
+- Removing or disabling the mod while the browser callback is pending no longer throws `ObjectDisposedException` from releasing the sign-in lock over the real cancellation or sign-in error.
+- Signing out now treats a `204`, a blank body, or `{}` from the revocation endpoint as success, instead of failing because the body is not empty.
