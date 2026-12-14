@@ -166,7 +166,7 @@ internal sealed class GrokAccountClient(
         }
         finally
         {
-            _signInLock.Release();
+            Release(_signInLock);
         }
     }
 
@@ -413,7 +413,7 @@ internal sealed class GrokAccountClient(
         }
         finally
         {
-            _registryLock.Release();
+            Release(_registryLock);
         }
     }
 
@@ -439,7 +439,18 @@ internal sealed class GrokAccountClient(
         }
         finally
         {
-            _registryLock.Release();
+            Release(_registryLock);
+        }
+    }
+
+    private static void Release(SemaphoreSlim gate)
+    {
+        try
+        {
+            gate.Release();
+        }
+        catch (ObjectDisposedException)
+        {
         }
     }
 

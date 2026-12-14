@@ -30,6 +30,14 @@
       <HintPath>$(_NingHostDllDir)/Everywhere.Authentication.dll</HintPath>
       <Private>true</Private>
     </Reference>
+    <Reference Include="Everywhere.Core">
+      <HintPath>$(_NingHostDllDir)/Everywhere.Core.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Everywhere.I18N.Abstractions">
+      <HintPath>$(_NingHostDllDir)/Everywhere.I18N.Abstractions.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
   </ItemGroup>
 
 </Project>

@@ -16,6 +16,12 @@ internal sealed class GrokModelCatalog(GrokAccountClient accounts, IAuthenticati
         Model("grok-build-0.1", "Grok Build", isDefault: false)
     ];
 
+    private static readonly string[] ModelListEndpoints =
+    [
+        $"{GrokProtocol.ApiBase}/models",
+        $"{GrokProtocol.ProxyApiBase}/models"
+    ];
+
     private readonly ConcurrentDictionary<Guid, IReadOnlyList<AccountModelCatalogEntry>> _live = new();
     private readonly ConcurrentDictionary<Guid, Task> _refreshing = new();
     private readonly CancellationTokenSource _shutdown = new();
@@ -30,8 +36,12 @@ internal sealed class GrokModelCatalog(GrokAccountClient accounts, IAuthenticati
             return new AccountModelCatalogState([], IsAuthoritative: false, IsSignInRequired: true);
         }
 
-        var models = _live.TryGetValue(id, out var live) && live.Count > 0 ? live : StaticModels;
-        return new AccountModelCatalogState(models, IsAuthoritative: true, IsSignInRequired: false, _refreshing.ContainsKey(id));
+        if (_live.TryGetValue(id, out var live) && live.Count > 0)
+        {
+            return new AccountModelCatalogState(live, IsAuthoritative: true, IsSignInRequired: false, _refreshing.ContainsKey(id));
+        }
+
+        return new AccountModelCatalogState(StaticModels, IsAuthoritative: false, IsSignInRequired: false, _refreshing.ContainsKey(id));
     }
 
     public void RefreshInBackground(Guid accountId)
@@ -41,15 +51,18 @@ internal sealed class GrokModelCatalog(GrokAccountClient accounts, IAuthenticati
         task.ContinueWith(
             finished =>
             {
-                _refreshing.TryRemove(accountId, out _);
+                _refreshing.TryRemove(new KeyValuePair<Guid, Task>(accountId, finished));
                 if (finished.IsFaulted)
                 {
                     _ = finished.Exception;
                 }
+
+                CatalogChanged?.Invoke(this, EventArgs.Empty);
             },
             CancellationToken.None,
             TaskContinuationOptions.None,
             TaskScheduler.Default);
+        CatalogChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public async Task RefreshCatalogAsync(string? accountId, CancellationToken cancellationToken)
@@ -68,27 +81,23 @@ internal sealed class GrokModelCatalog(GrokAccountClient accounts, IAuthenticati
             {
                 Timeout = TimeSpan.FromSeconds(20)
             };
-            using var response = await http.GetAsync($"{GrokProtocol.ApiBase}/models", linked.Token).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
+            foreach (var endpoint in ModelListEndpoints)
             {
-                return;
+                try
+                {
+                    if (await TryStoreCatalogAsync(http, endpoint, id, linked.Token).ConfigureAwait(false))
+                    {
+                        return;
+                    }
+                }
+                catch (Exception) when (linked.Token.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception)
+                {
+                }
             }
-
-            var body = await response.Content.ReadAsByteArrayAsync(linked.Token).ConfigureAwait(false);
-            var list = JsonSerializer.Deserialize(body, GrokJsonContext.Default.GrokModelList);
-            var entries = list?.Data?
-                .Select(item => item.Id)
-                .Where(modelId => !string.IsNullOrWhiteSpace(modelId))
-                .Distinct(StringComparer.Ordinal)
-                .Select(modelId => Model(modelId!, modelId!, modelId == "grok-4.7"))
-                .ToArray();
-            if (entries is not { Length: > 0 })
-            {
-                return;
-            }
-
-            _live[id] = entries;
-            CatalogChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception) when (linked.Token.IsCancellationRequested)
         {
@@ -103,6 +112,36 @@ internal sealed class GrokModelCatalog(GrokAccountClient accounts, IAuthenticati
     {
         _shutdown.Cancel();
         _shutdown.Dispose();
+    }
+
+    private async Task<bool> TryStoreCatalogAsync(
+        HttpClient http,
+        string endpoint,
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        using var response = await http.GetAsync(endpoint, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            return false;
+        }
+
+        var body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        var list = JsonSerializer.Deserialize(body, GrokJsonContext.Default.GrokModelList);
+        var entries = list?.Data?
+            .Select(item => item.Id)
+            .Where(modelId => !string.IsNullOrWhiteSpace(modelId))
+            .Distinct(StringComparer.Ordinal)
+            .Select(modelId => Model(modelId!, modelId!, modelId == "grok-4.7"))
+            .ToArray();
+        if (entries is not { Length: > 0 })
+        {
+            return false;
+        }
+
+        _live[id] = entries;
+        CatalogChanged?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 
     private static AccountModelCatalogEntry Model(string modelId, string displayName, bool isDefault) =>

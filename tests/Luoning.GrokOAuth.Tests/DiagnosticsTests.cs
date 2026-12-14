@@ -43,9 +43,20 @@ public class DiagnosticsTests
     [InlineData("see Bearer abc")]
     [InlineData("prefix sk-live")]
     [InlineData("token eyJaaa.bbb.ccc")]
+    [InlineData("key is SK-abc")]
     public void MessageDropsSecrets(string value)
     {
         Assert.Null(GrokDiagnostics.Message(value));
+    }
+
+    [Theory]
+    [InlineData("task-failed while saving")]
+    [InlineData("disk-full on the volume")]
+    [InlineData("ask-user before retry")]
+    [InlineData("mask-required for this field")]
+    public void MessageKeepsWordsThatOnlyContainTheTokenPrefix(string value)
+    {
+        Assert.Equal(value, GrokDiagnostics.Message(value));
     }
 
     [Fact]

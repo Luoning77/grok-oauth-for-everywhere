@@ -9,6 +9,8 @@
   <data name="Error_SignInRequired" xml:space="preserve"><value>请重新登录这个助手所选的 Grok 账号。</value></data>
   <data name="Error_PermissionDenied" xml:space="preserve"><value>当前订阅无法访问这个接口。如果 api.x.ai 拒绝登录，请把接口改成 https://cli-chat-proxy.grok.com/v1。</value></data>
   <data name="Error_UsageLimit" xml:space="preserve"><value>这个 Grok 账号的订阅额度已用完，等额度恢复后再试。</value></data>
+  <data name="Error_Configuration" xml:space="preserve"><value>本地配置无效，Grok 登录无法完成。</value></data>
+  <data name="Error_Storage" xml:space="preserve"><value>已保存的 Grok 凭据暂时无法读取或更新，请再试一次。</value></data>
   <data name="Settings_Accounts_Header" xml:space="preserve"><value>Grok 账号</value></data>
   <data name="Settings_Accounts_Description" xml:space="preserve"><value>管理已登录的 SuperGrok 或 X Premium+ 账号，并在需要时重新登录。</value></data>
 </root>

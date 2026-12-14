@@ -140,14 +140,34 @@ internal sealed class GrokAuthenticationProvider(GrokAccountClient accounts, Gro
         }
 
         var failure = Enumerate(evidence.OriginalException).OfType<AuthenticationException>().FirstOrDefault()?.Failure;
-        if (failure?.Recovery == AuthenticationRecovery.SignIn)
+        return failure?.Recovery switch
         {
-            return new HandledChatException.AuthenticationFailure.LoginRequired(
-                evidence.OriginalException,
-                new DynamicLocaleKey(LocaleKey.Error_SignInRequired));
-        }
-
-        return null;
+            AuthenticationRecovery.SignIn or AuthenticationRecovery.RequestConsent =>
+                new HandledChatException.AuthenticationFailure.LoginRequired(
+                    evidence.OriginalException,
+                    new DynamicLocaleKey(LocaleKey.Error_SignInRequired)),
+            AuthenticationRecovery.PermissionDenied or AuthenticationRecovery.Ineligible =>
+                new HandledChatException.PermissionDenied(
+                    evidence.OriginalException,
+                    new DynamicLocaleKey(LocaleKey.Error_PermissionDenied)),
+            AuthenticationRecovery.UsageLimit =>
+                new HandledChatException.QuotaExceeded(
+                    evidence.OriginalException,
+                    new DynamicLocaleKey(LocaleKey.Error_UsageLimit)),
+            AuthenticationRecovery.Configuration =>
+                new HandledChatException.InvalidConfiguration(
+                    evidence.OriginalException,
+                    new DynamicLocaleKey(LocaleKey.Error_Configuration)),
+            AuthenticationRecovery.UnsupportedCapability =>
+                new HandledChatException.UnsupportedCapability(
+                    evidence.OriginalException,
+                    new DynamicLocaleKey(LocaleKey.Error_Configuration)),
+            AuthenticationRecovery.Storage =>
+                new HandledChatException.ServiceUnavailable(
+                    evidence.OriginalException,
+                    new DynamicLocaleKey(LocaleKey.Error_Storage)),
+            _ => null
+        };
     }
 
     public void Dispose()
