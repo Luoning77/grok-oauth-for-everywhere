@@ -32,7 +32,7 @@
 - **加密隔离存储**：令牌存放在模组自己的受保护存储里，不写入 `settings.json`。
 - **多账号管理**：可在模组设置页或任意助手的「认证方式」中登录、切换、重新授权与退出，退出时撤销 refresh token。
 - **自动续期**：遇到 `401 Unauthorized` 时单次刷新令牌并重放请求，支持刷新令牌轮换。
-- **模型目录**：登录后从 `api.x.ai/v1/models` 拉取可用模型，不可用时回退到内置列表，默认 `grok-4.7`。
+- **模型目录**：登录后先从 `api.x.ai/v1/models` 拉取可用模型，失败或没有结果时改拉 `cli-chat-proxy.grok.com/v1/models`，两者都失败才回退到内置列表，默认 `grok-4.7`。
 - **端点白名单**：令牌只会附加到 `api.x.ai` 或 `cli-chat-proxy.grok.com` 上的 `GET /v1/models`、`POST /v1/responses` 和 `POST /v1/chat/completions`（HTTPS）。
 
 ## 🚀 使用方式

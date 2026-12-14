@@ -15,7 +15,7 @@ public class ReviewFixTests
     [Fact]
     public async Task StaticCatalogIsNotAuthoritative()
     {
-        var id = SeedAccount();
+        var id = NewAccountId();
         using var fixture = Fixture(id, new ScriptedHandler());
         await fixture.Accounts.RestoreAsync(CancellationToken.None);
         var state = fixture.Catalog.GetCatalog(id.ToString("D"));
@@ -27,7 +27,7 @@ public class ReviewFixTests
     [Fact]
     public async Task CatalogRefreshFallsBackWhenApiHostRejectsThePlan()
     {
-        var id = SeedAccount();
+        var id = NewAccountId();
         var handler = new ScriptedHandler
         {
             Respond = request => request.RequestUri?.Host.Equals("api.x.ai", StringComparison.OrdinalIgnoreCase) == true
@@ -48,7 +48,7 @@ public class ReviewFixTests
     [Fact]
     public async Task CatalogRefreshStopsAfterTheApiHostSucceeds()
     {
-        var id = SeedAccount();
+        var id = NewAccountId();
         var handler = new ScriptedHandler
         {
             Respond = _ => Json(HttpStatusCode.OK, """{"data":[{"id":"grok-live"}]}""")
@@ -67,7 +67,7 @@ public class ReviewFixTests
     [Fact]
     public async Task RestoredAccountRefreshesInTheBackground()
     {
-        var id = SeedAccount();
+        var id = NewAccountId();
         var handler = new ScriptedHandler
         {
             Respond = _ => Json(HttpStatusCode.OK, """{"data":[{"id":"grok-restored"}]}""")
@@ -82,14 +82,7 @@ public class ReviewFixTests
             }
         };
 
-        await fixture.Accounts.RestoreAsync(CancellationToken.None);
-        foreach (var account in fixture.Accounts.ListAccounts())
-        {
-            if (account.Connected)
-            {
-                fixture.Catalog.RefreshInBackground(account.Id);
-            }
-        }
+        await LuoningGrokOauthMod.RestoreAsync(fixture.Accounts, fixture.Catalog, CancellationToken.None);
 
         await changed.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Contains(fixture.Catalog.GetCatalog(id.ToString("D")).Models, model => model.ModelId == "grok-restored");
@@ -137,7 +130,8 @@ public class ReviewFixTests
     public void StatusCodesStillWinOverRecovery()
     {
         using var provider = Provider(new ScriptedHandler());
-        var evidence = new ChatExceptionEvidence(new InvalidOperationException("quota"));
+        var evidence = new ChatExceptionEvidence(
+            new AuthenticationException(new AuthenticationFailure(AuthenticationRecovery.SignIn, "session_missing")));
         evidence.StatusCode = HttpStatusCode.PaymentRequired;
         Assert.IsType<HandledChatException.QuotaExceeded>(provider.NormalizeException(evidence));
 
@@ -146,7 +140,7 @@ public class ReviewFixTests
         Assert.Null(provider.NormalizeException(new ChatExceptionEvidence(new InvalidOperationException("plain"))));
     }
 
-    private static Guid SeedAccount()
+    private static Guid NewAccountId()
     {
         return Guid.NewGuid();
     }
