@@ -28,17 +28,17 @@ public class PackageReadmeTests
             .ToArray();
 
         Assert.Equal(
-            [("en", "docs/mod-readme.en.md"), ("zh-hans", "docs/mod-readme.zh-hans.md")],
+            [("en", "docs/mod/README.md"), ("zh-hans", "docs/mod/README.zh-Hans.md")],
             readmes);
 
         AssertReadme(
             Path.Combine(root, "README.md"),
-            Path.Combine(root, "docs/mod-readme.zh-hans.md"),
+            Path.Combine(root, "docs/mod/README.zh-Hans.md"),
             "## ⚠️ 风险说明",
             "> **⚠️ 非官方项目，使用前请阅读文末的「风险说明」。**");
         AssertReadme(
             Path.Combine(root, "README_EN.md"),
-            Path.Combine(root, "docs/mod-readme.en.md"),
+            Path.Combine(root, "docs/mod/README.md"),
             "## ⚠️ Risk notice",
             "> **⚠️ Unofficial project. Please read the \"Risk notice\" at the end before use.**");
     }

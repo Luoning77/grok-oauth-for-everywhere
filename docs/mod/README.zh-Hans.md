@@ -1,48 +1,25 @@
-# Grok OAuth
-
-Everywhere 的 Grok 登录模组：用 SuperGrok 或 X Premium+ 账号通过 xAI OAuth 登录，在 Everywhere 里直接消耗订阅额度，不需要单独的 `XAI_API_KEY`。
-
-登录后可在任意助手的「认证方式」中选择 Grok，支持多账号、令牌自动续期和模型目录同步；令牌保存在模组自己的加密存储里，不写入 `settings.json`。
+# Grok OAuth (`luoning.grok-oauth`)
 
 > **⚠️ 非官方项目，使用前请阅读文末的「风险说明」。**
 > 本模组与 xAI（SpaceX Super Intelligence）、Everywhere（Sylinko）没有任何隶属或背书关系，借用的是 Grok CLI 的公开 OAuth 客户端。xAI 可能随时修改或停用该客户端，导致模组失效；xAI 对这种用法没有公开表态，账号是否受影响无法保证。风险自负，重要账号、生产或商业用途请改用官方 API Key。
 
-> 版本号由构建流程根据提交日期与 Git 记录自动生成，格式为 `YY.MM.<当月提交数>+<短哈希>`。
+通过 xAI OAuth 登录 SuperGrok 或 X Premium+ 账号，在 Everywhere 里使用订阅额度，不需要单独的 `XAI_API_KEY`。
 
-## 📦 下载
+## 主要特性
 
-预编译包由 GitHub Actions 在推送 `v*` 标签时构建并发布，前往 [Releases](https://github.com/Luoning77/grok-oauth-for-everywhere/releases) 下载最新的 `luoning.grok-oauth-*.zip`，在 Everywhere 的**模组**页面导入后启用。
+- 浏览器 PKCE（S256）配合 `state` 校验；身份令牌只接受 ES256，并用 `https://auth.x.ai/.well-known/jwks.json` 核对签名和声明。
+- 令牌保存在宿主为这个模组提供的加密存储（`grok-oauth`）里，不写入 `settings.json`。
+- 可在模组设置或任意助手的**认证方式**里登录、切换、重新授权和退出多个账号；退出时会重试撤销 refresh token。
+- 遇到 `401 Unauthorized` 时刷新一次令牌，并重放这一次请求。
+- 登录后同步该账号可用的模型目录，拉不到时使用内置列表。
+- 访问令牌只发给 `api.x.ai` 和 `cli-chat-proxy.grok.com` 上允许的 HTTPS 路由；助手自定义请求头不会发出；服务端错误会先过滤再显示。
 
-## ✨ 特性
+## 配置方式
 
-- **浏览器 PKCE 授权**：`S256` code challenge 配合 `state` 校验，回调由本机 `http://127.0.0.1:56121/callback` 接收。
-- **加密隔离存储**：令牌存放在模组自己的受保护存储里，不写入 `settings.json`。
-- **多账号管理**：可在模组设置页或任意助手的「认证方式」中登录、切换、重新授权与退出，退出时撤销 refresh token。
-- **自动续期**：遇到 `401 Unauthorized` 时单次刷新令牌并重放请求，支持刷新令牌轮换。
-- **模型目录**：登录后从 `api.x.ai/v1/models` 拉取可用模型，不可用时回退到内置列表，默认 `grok-4.7`。
-- **端点白名单**：令牌只会附加到 `api.x.ai` 或 `cli-chat-proxy.grok.com` 上的 `GET /v1/models`、`POST /v1/responses` 和 `POST /v1/chat/completions`（HTTPS）。
+1. 在**模组**页面启用本模组。
+2. 打开 **设置 > 模组 > Grok OAuth**，或在助手的**认证方式**中选择 **Grok（SuperGrok）** 并登录。
 
-## 🚀 使用方式
-
-本模组为 universal 包，面向 Everywhere 桌面端（1.0.0 及以上），Windows、macOS 与 Linux 均可加载。
-
-1. 在 Everywhere 的**模组**页面启用本模组。
-2. 打开 **设置 > 模组 > Grok OAuth**，或在助手配置的**认证方式**中选择 **Grok（SuperGrok）** 登录。浏览器会打开授权页，确认后自动返回。
-3. 助手协议选 **OpenAI Responses**，接口填 `https://api.x.ai/v1`，认证方式选 **Grok（SuperGrok）**。
-4. 选择模型，例如 `grok-4.7`。
-
-> 如果 `api.x.ai` 对你的订阅返回 402 或 403，把接口改成 `https://cli-chat-proxy.grok.com/v1`。
-
-## 🔧 构建
-
-需要 .NET 11 SDK，以及一份 Everywhere 源码或已安装的 Everywhere 作为宿主引用：
-
-```bash
-node scripts/generate-version.mjs
-dotnet build -c Release -t:EverywherePack -p:EverywhereHost=<Everywhere.Core.csproj 或安装目录>
-```
-
-产物位于 `bin/Release/<tfm>/luoning.grok-oauth-<版本>.zip`。
+协议选 **OpenAI (Responses API)**，接口填 `https://api.x.ai/v1`。只有 `api.x.ai` 返回 402 或 403 时，再改成 `https://cli-chat-proxy.grok.com/v1`。**OpenAI (Chat Completions)** 同样可以使用。
 
 ## ⚠️ 风险说明
 
