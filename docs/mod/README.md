@@ -10,6 +10,10 @@ Sign in with a SuperGrok or X Premium+ account and use that subscription quota i
 2. **Sign in**: open **Settings > Mods > Grok OAuth**, click sign in under "Grok accounts", and approve the xAI authorization page that opens in your browser.
 3. **Pick the account**: choose **Grok (SuperGrok)** in an assistant's **Authentication** selector. The model list then shows the Grok models available to that account.
 
+## Updates
+
+This mod is distributed only through GitHub releases and never checks for updates on its own. To move to a new version, download the new `luoning.grok-oauth-*.zip` from <https://github.com/Luoning77/grok-oauth-for-everywhere/releases> and import it on the **Mods** page; if the host reports that a mod with the same id already exists, remove the old version first.
+
 ## Endpoint settings
 
 Fill these in the assistant's model settings:

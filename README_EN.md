@@ -26,6 +26,8 @@
 
 Prebuilt packages are produced by GitHub Actions when a `v*` tag is pushed. Grab the latest `luoning.grok-oauth-*.zip` from [Releases](https://github.com/Luoning77/grok-oauth-for-everywhere/releases) and import it on Everywhere's **Mods** page.
 
+This repository's GitHub releases are the only distribution channel: the mod is not submitted to Everywhere's official mod registry and no self-hosted index is published. Upgrades are manual downloads too, since the mod never checks for updates on its own.
+
 ## ✨ Features
 
 - **Browser PKCE authorization**: an `S256` code challenge with `state` verification, returning through the loopback callback on `http://127.0.0.1:56121/callback`.

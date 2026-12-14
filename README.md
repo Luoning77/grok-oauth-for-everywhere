@@ -26,6 +26,8 @@
 
 预编译包由 GitHub Actions 在推送 `v*` 标签时构建并发布，前往 [Releases](https://github.com/Luoning77/grok-oauth-for-everywhere/releases) 下载最新的 `luoning.grok-oauth-*.zip`，在 Everywhere 的**模组**页面导入后启用。
 
+本仓库的 GitHub Release 是这个模组唯一的分发渠道：不向 Everywhere 官方模组源提交，也不发布自建源索引。升级同样靠手动下载新的 zip，模组自己不会检查更新。
+
 ## ✨ 特性
 
 - **浏览器 PKCE 授权**：`S256` code challenge 配合 `state` 校验，回调由本机 `http://127.0.0.1:56121/callback` 接收。

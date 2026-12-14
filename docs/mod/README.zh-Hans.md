@@ -10,6 +10,10 @@
 2. **登录账号**：进入 **设置 > 模组 > Grok OAuth**，在「Grok 账号」里点登录，浏览器会跳到 xAI 的授权页，同意后自动回到 Everywhere。
 3. **选择账号**：在助手的**认证方式**里选 **Grok（SuperGrok）**，模型下拉框会列出这个账号可用的 Grok 模型。
 
+## 更新
+
+这个模组只从 GitHub Release 分发，自己不会检查更新。要用新版本时，去 <https://github.com/Luoning77/grok-oauth-for-everywhere/releases> 下载新的 `luoning.grok-oauth-*.zip`，在**模组**页面导入；如果宿主提示已存在同 id 的模组，先移除旧版再导入。
+
 ## 接口配置
 
 在助手的模型设置里填：
