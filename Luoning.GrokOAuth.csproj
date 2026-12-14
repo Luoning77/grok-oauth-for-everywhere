@@ -31,12 +31,12 @@
     <EverywhereModLocalization Include="en">
       <Name>Grok OAuth</Name>
       <Description>Sign in with a SuperGrok or X Premium+ account via xAI OAuth and use the subscription quota in Everywhere. Unofficial project: use at your own risk and see the risk notice.</Description>
-      <Readme>README_EN.md</Readme>
+      <Readme>docs/mod-readme.en.md</Readme>
     </EverywhereModLocalization>
     <EverywhereModLocalization Include="zh-hans">
       <Name>Grok OAuth</Name>
       <Description>通过 xAI OAuth 登录 SuperGrok 或 X Premium+ 账号，在 Everywhere 中使用订阅额度。非官方项目，风险自负，请阅读风险说明。</Description>
-      <Readme>README.md</Readme>
+      <Readme>docs/mod-readme.zh-hans.md</Readme>
     </EverywhereModLocalization>
   </ItemGroup>
 
