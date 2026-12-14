@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
 using Everywhere.Authentication;
 
@@ -20,6 +19,7 @@ internal sealed class GrokAccountClient(
 {
     private const string RegistryKey = "registry";
 
+    private readonly GrokIdentityValidator _identity = new(transport);
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _registryLock = new(1, 1);
     private readonly SemaphoreSlim _signInLock = new(1, 1);
@@ -115,6 +115,14 @@ internal sealed class GrokAccountClient(
                     "&",
                     parameters.Select(pair =>
                         Uri.EscapeDataString(pair.Key) + "=" + Uri.EscapeDataString(pair.Value))));
+            if (!GrokProtocol.IsAuthOrigin(authorizeUri) ||
+                !GrokProtocol.TryNormalizePath(authorizeUri.AbsolutePath, out var authorizePath) ||
+                authorizePath != "/oauth2/authorize")
+            {
+                throw new AuthenticationException(
+                    new AuthenticationFailure(AuthenticationRecovery.Configuration, "untrusted_auth_destination"));
+            }
+
             await openBrowser(authorizeUri, timeout.Token).ConfigureAwait(false);
 
             var callback = await receiver.ReceiveAsync(timeout.Token).ConfigureAwait(false);
@@ -131,7 +139,7 @@ internal sealed class GrokAccountClient(
             }
 
             var token = await ExchangeCodeAsync(code, attempt, timeout.Token).ConfigureAwait(false);
-            var identity = await ReadIdentityAsync(token, timeout.Token).ConfigureAwait(false);
+            var identity = await ReadIdentityAsync(token, attempt.Nonce, timeout.Token).ConfigureAwait(false);
             if (identity.Subject is not { Length: > 0 } subject)
             {
                 throw new AuthenticationException(
@@ -140,9 +148,10 @@ internal sealed class GrokAccountClient(
 
             var record = await UpsertRecordAsync(accountId, subject, identity, timeout.Token).ConfigureAwait(false);
             var runtime = GetOrCreate(record);
-            var credentials = GrokSession.WithSubject(
+            var credentials = GrokSession.WithGrant(
                 GrokSession.Normalize(token, null, DateTimeOffset.UtcNow),
-                subject);
+                subject,
+                attempt.Nonce);
             var committed = await runtime.Session
                 .ReplaceAsync(credentials, runtime.Session.Snapshot.Lifetime, timeout.Token)
                 .ConfigureAwait(false);
@@ -175,9 +184,29 @@ internal sealed class GrokAccountClient(
         }
 
         var stopped = runtime.Session.Stop(new AuthenticationFailure(AuthenticationRecovery.SignIn, "signed_out"));
-        await runtime.Session.FinishSignOutAsync(stopped, cancellationToken).ConfigureAwait(false);
-        await UpdateRegistryAsync(registry => registry.Accounts.RemoveAll(account => account.Id == accountId) > 0, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await runtime.Session.FinishSignOutAsync(stopped, cancellationToken).ConfigureAwait(false);
+        if (!result.LocalCleanupConfirmed)
+        {
+            AccountsChanged?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        try
+        {
+            await UpdateRegistryAsync(
+                    registry => registry.Accounts.RemoveAll(account => account.Id == accountId) > 0,
+                    CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            AccountsChanged?.Invoke(this, EventArgs.Empty);
+            return;
+        }
         lock (_gate)
         {
             if (_accounts.Remove(accountId, out var removed))
@@ -221,7 +250,7 @@ internal sealed class GrokAccountClient(
         AuthorizationAttempt attempt,
         CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, GrokProtocol.TokenEndpoint)
+        using var request = new HttpRequestMessage(HttpMethod.Post, GrokProtocol.RequireAuthEndpoint(GrokProtocol.TokenEndpoint))
         {
             Content = new FormUrlEncodedContent(new Dictionary<string, string>
             {
@@ -242,7 +271,7 @@ internal sealed class GrokAccountClient(
                     new AuthenticationFailure(AuthenticationRecovery.SignIn, "malformed_token_response"));
         }
 
-        var error = JsonSerializer.Deserialize(body, GrokJsonContext.Default.GrokOAuthError)?.Error;
+        var error = GrokDiagnostics.Identifier(GrokErrors.ReadOAuthErrorCode(body));
         throw new AuthenticationException(
             new AuthenticationFailure(
                 error is "access_denied" or "authorization_denied"
@@ -252,20 +281,13 @@ internal sealed class GrokAccountClient(
                 response.StatusCode));
     }
 
-    private async Task<GrokIdentity> ReadIdentityAsync(GrokTokenResponse token, CancellationToken cancellationToken)
+    private async Task<GrokIdentity> ReadIdentityAsync(
+        GrokTokenResponse token,
+        string nonce,
+        CancellationToken cancellationToken)
     {
-        var fromToken = TryReadIdentity(token.IdToken);
-        if (fromToken?.Subject is { Length: > 0 })
-        {
-            return await MergeUserInfoAsync(token.AccessToken, fromToken, cancellationToken).ConfigureAwait(false);
-        }
-
-        if (token.AccessToken is not { Length: > 0 })
-        {
-            return new GrokIdentity();
-        }
-
-        return await MergeUserInfoAsync(token.AccessToken, new GrokIdentity(), cancellationToken).ConfigureAwait(false);
+        var verified = await _identity.ValidateAsync(token.IdToken, nonce, cancellationToken).ConfigureAwait(false);
+        return await MergeUserInfoAsync(token.AccessToken, verified, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<GrokIdentity> MergeUserInfoAsync(
@@ -280,7 +302,7 @@ internal sealed class GrokAccountClient(
 
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, GrokProtocol.UserInfoEndpoint);
+            using var request = new HttpRequestMessage(HttpMethod.Get, GrokProtocol.RequireAuthEndpoint(GrokProtocol.UserInfoEndpoint));
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             request.Headers.Accept.ParseAdd("application/json");
             using var response = await transport.SendAsync(request, cancellationToken).ConfigureAwait(false);
@@ -298,7 +320,7 @@ internal sealed class GrokAccountClient(
 
             return new GrokIdentity
             {
-                Subject = remote.Subject ?? identity.Subject,
+                Subject = identity.Subject,
                 Email = remote.Email ?? identity.Email,
                 Name = remote.Name ?? identity.Name,
                 PreferredUsername = remote.PreferredUsername ?? identity.PreferredUsername
@@ -364,7 +386,10 @@ internal sealed class GrokAccountClient(
                 return existing;
             }
 
-            var session = new GrokSession(new ProtectedCredentialPersistence(storage, $"acct-{record.Id:N}"), transport);
+            var session = new GrokSession(
+                new ProtectedCredentialPersistence(storage, $"acct-{record.Id:N}"),
+                transport,
+                _identity);
             var runtime = new AccountRuntime(record, session);
             session.Changed += HandleSessionChanged;
             _accounts.Add(record.Id, runtime);
@@ -431,36 +456,6 @@ internal sealed class GrokAccountClient(
             runtime.Record.Email,
             snapshot.Connected,
             snapshot.Failure);
-    }
-
-    private static GrokIdentity? TryReadIdentity(string? idToken)
-    {
-        if (string.IsNullOrEmpty(idToken))
-        {
-            return null;
-        }
-
-        var parts = idToken.Split('.');
-        if (parts.Length < 2)
-        {
-            return null;
-        }
-
-        try
-        {
-            var payload = parts[1].Replace('-', '+').Replace('_', '/');
-            payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
-            var json = Encoding.UTF8.GetString(Convert.FromBase64String(payload));
-            return JsonSerializer.Deserialize(json, GrokJsonContext.Default.GrokIdentity);
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
     }
 
     private sealed class AccountRuntime(GrokAccountRecord record, GrokSession session)

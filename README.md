@@ -17,6 +17,9 @@
 
 🌐 [English](README_EN.md) | 简体中文
 
+> **⚠️ 非官方项目，使用前请阅读文末的「风险说明」。**
+> 本模组与 xAI（SpaceX Super Intelligence）、Everywhere（Sylinko）没有任何隶属或背书关系，借用的是 Grok CLI 的公开 OAuth 客户端。xAI 可能随时修改或停用该客户端，导致模组失效；xAI 对这种用法没有公开表态，账号是否受影响无法保证。风险自负，重要账号、生产或商业用途请改用官方 API Key。
+
 > 版本号由构建流程根据提交日期与 Git 记录自动生成，格式为 `YY.MM.<当月提交数>+<短哈希>`。
 
 ## 📦 下载
@@ -30,7 +33,7 @@
 - **多账号管理**：可在模组设置页或任意助手的「认证方式」中登录、切换、重新授权与退出，退出时撤销 refresh token。
 - **自动续期**：遇到 `401 Unauthorized` 时单次刷新令牌并重放请求，支持刷新令牌轮换。
 - **模型目录**：登录后从 `api.x.ai/v1/models` 拉取可用模型，不可用时回退到内置列表，默认 `grok-4.7`。
-- **端点白名单**：只允许通过 HTTPS 访问 `api.x.ai` 与 `cli-chat-proxy.grok.com`。
+- **端点白名单**：令牌只会附加到 `api.x.ai` 或 `cli-chat-proxy.grok.com` 上的 `GET /v1/models`、`POST /v1/responses` 和 `POST /v1/chat/completions`（HTTPS）。
 
 ## 🚀 使用方式
 
@@ -54,6 +57,49 @@ dotnet build -c Release -t:EverywherePack -p:EverywhereHost=<Everywhere.Core.csp
 
 产物位于 `bin/Release/<tfm>/luoning.grok-oauth-<版本>.zip`。
 
-## ⚠️ 说明
+## ⚠️ 风险说明
 
-本模组复用了 xAI 公开的 Grok CLI OAuth 客户端。它不是 xAI 或 Everywhere 的官方产品，xAI 以后可能修改或停用这个客户端。
+使用本模组即表示你已阅读并接受下列风险。
+
+### 非官方项目
+
+- 本模组由个人开发，与 xAI / SpaceX Super Intelligence（SpaceXSI）、Everywhere / Sylinko 均无隶属、合作或背书关系。Grok、xAI 等名称归各自所有者。
+- xAI 公开宣布可用 SuperGrok / X Premium 订阅登录的第三方应用目前有 Hermes Agent、OpenClaw、OpenCode、Kilo Code 和 Warp（见 [OpenCode](https://grok.com/news/grok-opencode)、[Kilo Code](https://grok.com/news/grok-kilocode)、[Warp](https://grok.com/news/grok-warp) 等公告），本模组不在其中。
+- xAI 面向开发者的 [OAuth 应用](https://docs.grok.com/build/agents-window/security/oauth-applications)目前只对部分合作伙伴开放，个人开发者无法自行注册，所以本模组没有属于自己的 OAuth 客户端。
+
+### 借用 Grok CLI 客户端
+
+- 登录使用 Grok CLI 公开的 OAuth 客户端（client id `b1a00492-073a-47ea-816f-4c329264a828`），回调固定为 `http://127.0.0.1:56121/callback`。在 xAI 看来，登录来自该客户端。固定端口被其他程序占用时无法登录。
+- xAI 可能随时更换、限制或停用这个客户端，或收紧套餐、额度、客户端版本等校验。届时模组会无法登录或请求失败，社区里常见的报错是 402、403、426。这类变化不会有预告，也不一定能修复。
+- `cli-chat-proxy.grok.com` 是 Grok CLI 使用的后端地址，不是 xAI 公开文档中的 API，行为与可用性没有任何承诺。仅当 `api.x.ai` 对你的套餐返回 402 或 403 时才建议改用。
+
+### 账号风险
+
+- 据查阅，xAI 的[服务条款](https://x.ai/terms-of-service)和[使用政策](https://x.ai/legal/acceptable-use-policy)没有提到第三方 OAuth 客户端，既没有明确允许，也没有明确禁止。
+- 条款明确禁止：共享账号凭据或让他人使用你的账号；绕过速率限制或保护措施；通过未经授权的自动化手段（机器人、脚本）访问服务；抓取、转售输出内容。违反者的账号可能被限制、暂停或终止。
+- 目前没有发现因个人正常使用而被封号的可靠案例，但这不是任何形式的保证，xAI 也可能随时调整政策或检测方式。条款以 xAI 最新版本为准。
+- 建议：只使用自己的账号，不要共享账号或令牌；不要批量、无人值守地自动化调用；重要账号、生产环境或商业用途请改用官方 API Key（<https://console.x.ai>）。
+
+### 安全说明
+
+已做到：
+
+- 令牌保存在宿主为每个模组提供的加密受保护存储中，不写入 `settings.json`，模组代码不输出日志。
+- 登录使用浏览器 PKCE（S256）加 `state`，回调只监听本机 `127.0.0.1`。
+- 令牌只会通过 HTTPS（443 端口）发送给 `api.x.ai` 与 `cli-chat-proxy.grok.com`。登录、续期和撤销只访问 `auth.x.ai`，模组不访问其他地址，源码可自行审计。
+- 访问令牌只附加到这三条请求：`GET /v1/models`、`POST /v1/responses`、`POST /v1/chat/completions`。路径会先规范化，带查询参数或其他路径的请求会被拒绝。助手配置的自定义请求头不会发出。
+- 身份令牌会校验签发方必须是 `https://auth.x.ai`、算法只能是 ES256，并用 `https://auth.x.ai/.well-known/jwks.json` 的 P-256 公钥验签；同时检查过期时间，受众必须包含客户端 `b1a00492-073a-47ea-816f-4c329264a828`。登录会带上随机 `nonce`，令牌里如果有 `nonce` 就必须一致。
+- 退出时先从 OIDC 发现文档读取撤销地址，失败则回退到 `https://auth.x.ai/oauth2/revoke`，最多重试 3 次；只有确认本地令牌已经删除，才会从账号列表里移除。
+- 服务端返回的错误码和错误信息会先过滤字符、限制长度，再显示出来，其中不会包含令牌。
+- 路由白名单、错误过滤和身份令牌校验有自动化测试。
+
+当前版本的局限：
+
+- 登录仍借用 Grok CLI 的公开客户端，回调端口固定为 `127.0.0.1:56121`。
+- xAI 没有公开说明身份令牌的 `aud` 和 `nonce` 实际行为。校验失败时界面会给出具体错误码（例如 `id_token_aud_mismatch`），便于对照。
+- 模组与 Everywhere 在同一进程中运行，没有沙箱。请只安装你信任的模组。
+
+### 免责声明
+
+- 本模组依 AGPL-3.0（第 15、16 条）"按现状"提供，不附带任何担保。在适用法律允许的范围内，因使用本模组导致的账号限制或封禁、额度损失、数据泄露、服务中断等后果，作者不承担责任。
+- 你的对话内容会发送给 xAI，受其条款与隐私政策约束。
