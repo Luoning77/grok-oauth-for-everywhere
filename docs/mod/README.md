@@ -1,69 +1,75 @@
 # Grok OAuth (`luoning.grok-oauth`)
 
-> **⚠️ Unofficial project. Please read the "Risk notice" at the end before use.**
-> This mod is not affiliated with or endorsed by xAI (SpaceX Super Intelligence) or Everywhere (Sylinko). It reuses the public Grok CLI OAuth client, which xAI can change or disable at any time, breaking the mod. xAI has made no public statement about this kind of use, so account safety cannot be guaranteed. Use at your own risk, and use an official API key for important accounts or production and commercial use.
+Sign in with a SuperGrok or X Premium+ account and use that subscription quota inside Everywhere's assistants, without preparing a separate `XAI_API_KEY`.
 
-Sign in with a SuperGrok or X Premium+ account through xAI OAuth and use that subscription quota inside Everywhere, without a separate `XAI_API_KEY`.
+> **⚠️ A personal project with no ties to xAI or Everywhere.** Sign-in reuses the public Grok CLI OAuth client, which xAI may change at any time, and the mod may stop working with it. Read the "Risk notice" at the end before you use it.
 
-## Key features
+## Getting started
 
-- Browser PKCE (S256) with a `state` check. ID tokens must use ES256, and their signature and claims are checked against `https://auth.x.ai/.well-known/jwks.json`.
-- Tokens stay in the encrypted store the host keeps for this mod (`grok-oauth`), and are never written to `settings.json`.
-- Sign in, switch, reauthorize, and sign out of multiple accounts from Mod Settings or any assistant's **Authentication** selector. Signing out retries revocation of the refresh token.
-- A `401 Unauthorized` response refreshes the token once and replays that request.
-- After sign-in, the account's model catalog is synced, with a built-in list as the fallback.
-- Access tokens are sent only to the allowed HTTPS routes on `api.x.ai` and `cli-chat-proxy.grok.com`. Assistant custom headers are not sent, and server errors are filtered before display.
+1. **Enable the mod**: find Grok OAuth on the **Mods** page and switch it on.
+2. **Sign in**: open **Settings > Mods > Grok OAuth**, click sign in under "Grok accounts", and approve the xAI authorization page that opens in your browser.
+3. **Pick the account**: choose **Grok (SuperGrok)** in an assistant's **Authentication** selector. The model list then shows the Grok models available to that account.
 
-## Configuration
+## Endpoint settings
 
-1. Enable this mod on the **Mods** page.
-2. Open **Settings > Mods > Grok OAuth**, or pick **Grok (SuperGrok)** in an assistant's **Authentication** selector and sign in.
+Fill these in the assistant's model settings:
 
-Set the schema to **OpenAI (Responses API)** and the endpoint to `https://api.x.ai/v1`. Change the endpoint to `https://cli-chat-proxy.grok.com/v1` only when `api.x.ai` returns 402 or 403. **OpenAI (Chat Completions)** works as well.
+- Schema: **OpenAI (Responses API)**. **OpenAI (Chat Completions)** works as well.
+- Endpoint: `https://api.x.ai/v1`
+
+If `api.x.ai` answers 402 or 403 for your plan, change the endpoint to `https://cli-chat-proxy.grok.com/v1` and retry. Tokens are never attached to any other host.
+
+## Multiple accounts
+
+"Grok accounts" can hold several accounts at once: switch, reauthorize, or sign out from the assistant's authentication selector. Signing out asks xAI to revoke the refresh token first and retries if that call fails; the account is dropped from the list only after its local tokens are confirmed gone.
+
+## Security boundaries
+
+- **Token storage**: tokens live in the encrypted store the host provides to this mod. They are not written to `settings.json`, and the mod writes no logs.
+- **Sign-in**: browser PKCE (S256) with a `state` check; the callback listens only on local `127.0.0.1:56121`.
+- **Identity checks**: the ID token must be signed by `auth.x.ai` with ES256. Its signature is verified against that host's JWKS, and the issuer, audience, expiry, and `nonce` are all checked.
+- **Token egress**: a token is attached only to `GET /v1/models`, `POST /v1/responses`, and `POST /v1/chat/completions` over HTTPS. A query string or any other path is rejected.
+- **Headers**: custom request headers configured on the assistant are not sent along.
+- **Error display**: errors coming back from the server are character-filtered and length-capped before they reach the UI.
+- **Refresh**: a 401 refreshes the token once and replays that single request.
+
+## Troubleshooting
+
+- **Nothing opened in the browser**: port `56121` may be taken by another program; close it and retry. A firewall blocking local loopback has the same effect.
+- **"This subscription cannot access the endpoint"**: `api.x.ai` does not accept the plan. Switch to `cli-chat-proxy.grok.com/v1`; if that still fails, the plan is not supported and an official API key is the way to go.
+- **"Usage limit reached"**: the subscription quota is exhausted. Wait for it to reset, or move to an API key from <https://console.x.ai>.
+- **`endpoint_not_allowed`**: the endpoint is outside the allowed set. Check for a wrong host or path.
+- **Codes such as `id_token_aud_mismatch` or `id_token_nonce_mismatch`**: an ID token check did not pass. Report the code together with the mod version in the repository issues.
+- **Empty model list**: fetching `v1/models` failed and the built-in list took over, defaulting to `grok-4.7`. Refresh again later.
 
 ## ⚠️ Risk notice
 
-By using this mod you acknowledge and accept the risks below.
+### Not an official sign-in path
 
-### Unofficial project
+- The mod is built and maintained by an individual. It is not affiliated with, partnered with, or endorsed by xAI (SpaceX Super Intelligence) or Everywhere (Sylinko), and names such as Grok and xAI belong to their owners.
+- xAI has publicly announced only a few third-party apps that may sign in with a subscription: Hermes Agent, OpenClaw, OpenCode, Kilo Code, and Warp. This mod is not one of them and holds no authorization.
+- xAI's developer [OAuth applications](https://docs.grok.com/build/agents-window/security/oauth-applications) are open only to selected partners, and individuals cannot register one. That is why this mod borrows an existing client instead of owning one.
 
-- This mod is developed by an individual. It is not affiliated with, partnered with, or endorsed by xAI / SpaceX Super Intelligence (SpaceXSI) or Everywhere / Sylinko. Names such as Grok and xAI belong to their respective owners.
-- The third-party apps xAI has publicly announced can sign in with a SuperGrok / X Premium subscription are currently Hermes Agent, OpenClaw, OpenCode, Kilo Code, and Warp (see announcements such as [OpenCode](https://grok.com/news/grok-opencode), [Kilo Code](https://grok.com/news/grok-kilocode), and [Warp](https://grok.com/news/grok-warp)). This mod is not one of them.
-- xAI's developer [OAuth applications](https://docs.grok.com/build/agents-window/security/oauth-applications) are currently open only to some partners. Individual developers cannot register their own, so this mod does not have an OAuth client of its own.
+### Borrowed Grok CLI client
 
-### Reuse of the Grok CLI client
+- Sign-in uses the public Grok CLI OAuth client (client id `b1a00492-073a-47ea-816f-4c329264a828`) with a fixed callback at `http://127.0.0.1:56121/callback`. From xAI's side, the login comes from that client, and sign-in fails while the port is occupied.
+- xAI may replace, restrict, or disable that client, or tighten plan, quota, and client-version checks. The mod would then fail to sign in or to call the API; 402, 403, and 426 are the errors commonly reported. Such changes are not announced and cannot always be worked around.
+- `cli-chat-proxy.grok.com` is the backend host Grok CLI itself uses. It is absent from xAI's public API documentation, carries no availability commitment, and is only a fallback for when `api.x.ai` rejects the plan.
 
-- Sign-in uses the public Grok CLI OAuth client (client id `b1a00492-073a-47ea-816f-4c329264a828`), with the callback fixed at `http://127.0.0.1:56121/callback`. From xAI's point of view, the login comes from that client. If another program is using the fixed port, sign-in cannot proceed.
-- xAI may change, restrict, or disable that client at any time, or tighten checks on plan, quota, or client version. The mod would then fail to sign in or to call the API. 402, 403, and 426 are the errors commonly reported in the community. Those changes are not announced and cannot always be fixed.
-- `cli-chat-proxy.grok.com` is the backend host used by Grok CLI. It is not an API in xAI's public documentation, and there is no commitment about its behavior or availability. Switch to it only when `api.x.ai` returns 402 or 403 for your plan.
+### Accounts may be affected
 
-### Account risk
-
-- As of this writing, xAI's [Terms of Service](https://x.ai/terms-of-service) and [Acceptable Use Policy](https://x.ai/legal/acceptable-use-policy) do not mention third-party OAuth clients. They neither clearly allow nor clearly prohibit them.
-- The terms do clearly prohibit: sharing account credentials or letting someone else use your account; bypassing rate limits or protective measures; accessing the service through unauthorized automation (bots, scripts); and scraping or reselling output. Accounts that violate the terms may be limited, suspended, or terminated.
-- No reliable report was found of an account being banned for ordinary personal use. That is not a guarantee of any kind, and xAI may change its policies or detection at any time. The latest version of the terms controls.
-- Recommendation: use only your own account, and do not share the account or its tokens; do not run bulk or unattended automated calls; for an important account, production, or commercial use, use an official API key instead (<https://console.x.ai>).
-
-### Security notes
-
-What is in place:
-
-- Tokens are stored in the encrypted protected storage the host provides for each mod. They are not written to `settings.json`, and the mod code does not write logs.
-- Sign-in uses browser PKCE (S256) plus `state`. The callback listens only on local `127.0.0.1`.
-- Tokens are sent only over HTTPS (port 443) to `api.x.ai` and `cli-chat-proxy.grok.com`. Sign-in, refresh, and revocation talk only to `auth.x.ai`. The mod does not contact other addresses, and the source can be audited.
-- An access token is attached only to these three requests: `GET /v1/models`, `POST /v1/responses`, and `POST /v1/chat/completions`. The path is normalized first. Requests with a query string or any other path are rejected. Custom request headers configured on the assistant are not sent.
-- ID tokens are checked for issuer `https://auth.x.ai`, algorithm ES256 only, and a P-256 signature against `https://auth.x.ai/.well-known/jwks.json`. Expiry is checked, and the audience must contain client `b1a00492-073a-47ea-816f-4c329264a828`. Sign-in sends a random `nonce`. If the token includes a `nonce` claim, it must match.
-- Sign-out reads the revocation endpoint from the OIDC discovery document, falling back to `https://auth.x.ai/oauth2/revoke`, and retries up to 3 times. The account is removed from the list only after local token deletion is confirmed.
-- Error codes and messages returned by the server are character-filtered and length-capped before they are shown. Tokens are not included.
-- The route allow-list, error filtering, and ID token checks are covered by automated tests.
-
-Limitations of the current version:
-
-- Sign-in still reuses the public Grok CLI client, and the callback port is fixed at `127.0.0.1:56121`.
-- xAI has not publicly documented how ID token `aud` and `nonce` actually behave. When a check fails, the UI shows a specific error code (for example `id_token_aud_mismatch`) so it can be reported.
-- The mod runs in the same process as Everywhere, with no sandbox. Install only mods you trust.
+- As far as this project could check, xAI's [Terms of Service](https://x.ai/terms-of-service) and [Acceptable Use Policy](https://x.ai/legal/acceptable-use-policy) do not mention third-party OAuth clients at all. They neither allow nor forbid them explicitly.
+- The terms do prohibit sharing credentials or letting others use your account, bypassing rate limits or other safeguards, reaching the service through unauthorized automation such as bots and scripts, and scraping or reselling output. Violations may lead to a limited, suspended, or terminated account.
+- No reliable case of an account being banned for ordinary personal use was found, but that is no guarantee. xAI can change its policies or detection at any time, and the latest terms govern.
+- Recommended: sign in with your own account only, never share the account or its tokens, avoid unattended bulk calls, and use an official API key from <https://console.x.ai> for important accounts, production, or commercial work.
 
 ### Disclaimer
 
-- This mod is provided "as is" under AGPL-3.0 (sections 15 and 16), without warranty of any kind. To the extent permitted by applicable law, the author is not liable for account limits or bans, lost quota, data exposure, service interruption, or other consequences of using this mod.
+- The mod is provided "as is" under AGPL-3.0 (sections 15 and 16), without warranty of any kind. To the extent permitted by law, the author is not liable for account limits or bans, lost quota, data exposure, service interruption, or other consequences of using it.
 - Your conversations are sent to xAI and are subject to its terms and privacy policy.
+- The mod runs in the same process as Everywhere with no extra sandbox. Install only mods you trust.
+
+## More
+
+- Source, changelog, and issues: <https://github.com/Luoning77/grok-oauth-for-everywhere>
+- License: AGPL-3.0
