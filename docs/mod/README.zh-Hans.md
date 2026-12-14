@@ -40,7 +40,7 @@
 - **提示额度已用完**：订阅额度耗尽，等额度恢复，或改用 <https://console.x.ai> 的 API Key。
 - **提示 `endpoint_not_allowed`**：接口地址不在允许范围内，检查是不是误填了其他域名或路径。
 - **提示 `id_token_aud_mismatch`、`id_token_nonce_mismatch` 这类错误码**：身份令牌校验没通过。把错误码和版本号一起反馈到仓库 Issues，方便对照排查。
-- **模型列表是空的**：拉取 `v1/models` 失败时会退回内置列表，默认 `grok-4.7`，可以稍后重新刷新。
+- **模型列表是空的**：`api.x.ai` 与 `cli-chat-proxy.grok.com` 的 `v1/models` 都拉取失败时会退回内置列表，默认 `grok-4.7`，可以稍后重新刷新。
 
 ## ⚠️ 风险说明
 

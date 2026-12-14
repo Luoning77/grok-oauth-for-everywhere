@@ -40,7 +40,7 @@ If `api.x.ai` answers 402 or 403 for your plan, change the endpoint to `https://
 - **"Usage limit reached"**: the subscription quota is exhausted. Wait for it to reset, or move to an API key from <https://console.x.ai>.
 - **`endpoint_not_allowed`**: the endpoint is outside the allowed set. Check for a wrong host or path.
 - **Codes such as `id_token_aud_mismatch` or `id_token_nonce_mismatch`**: an ID token check did not pass. Report the code together with the mod version in the repository issues.
-- **Empty model list**: fetching `v1/models` failed and the built-in list took over, defaulting to `grok-4.7`. Refresh again later.
+- **Empty model list**: fetching `v1/models` from both `api.x.ai` and `cli-chat-proxy.grok.com` failed and the built-in list took over, defaulting to `grok-4.7`. Refresh again later.
 
 ## ⚠️ Risk notice
 

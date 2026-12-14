@@ -161,7 +161,7 @@ internal sealed class GrokAuthenticationProvider(GrokAccountClient accounts, Gro
             AuthenticationRecovery.UnsupportedCapability =>
                 new HandledChatException.UnsupportedCapability(
                     evidence.OriginalException,
-                    new DynamicLocaleKey(LocaleKey.Error_Configuration)),
+                    new DynamicLocaleKey(LocaleKey.Error_UnsupportedCapability)),
             AuthenticationRecovery.Storage =>
                 new HandledChatException.ServiceUnavailable(
                     evidence.OriginalException,

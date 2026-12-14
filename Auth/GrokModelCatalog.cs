@@ -121,11 +121,6 @@ internal sealed class GrokModelCatalog(GrokAccountClient accounts, IAuthenticati
         CancellationToken cancellationToken)
     {
         using var response = await http.GetAsync(endpoint, cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            return false;
-        }
-
         var body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
         var list = JsonSerializer.Deserialize(body, GrokJsonContext.Default.GrokModelList);
         var entries = list?.Data?

@@ -81,7 +81,7 @@ public sealed class LuoningGrokOauthMod : IMod, IAsyncDisposable
         }
     }
 
-    private static async Task RestoreAsync(
+    internal static async Task RestoreAsync(
         GrokAccountClient accounts,
         GrokModelCatalog catalog,
         CancellationToken cancellationToken)
