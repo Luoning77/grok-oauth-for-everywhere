@@ -23,6 +23,7 @@
 - `VERSION`：`YY.MM.<7 位短哈希>`，由 `scripts/generate-version.mjs` 从 git 生成，已加入 `.gitignore`。
 - `VERSION.semver`：`YY.MM.<当月提交数>+<短哈希>`，构建实际使用的包版本，已加入 `.gitignore`。
 - `<Version>` 由 csproj 读取 `VERSION.semver`，不手写；zip 文件名去掉 `+`，避免下载地址编码问题。
+- 两个文件都不要合并成一个 `YY.MM.<短哈希>`：`Everywhere.Modding.Sdk` 只用 `<Version>` 决定程序集版本、包内版本和 zip 名（没有单独的 `EverywhereModVersion`），宿主按 `Everywhere.Common.SemanticVersion` 解析，要求第三段是纯数字，哈希段会直接构建失败。
 
 ## 构建与验证
 
@@ -40,6 +41,7 @@ dotnet build -c Release -t:EverywherePack -p:EverywhereHost=<Everywhere.Core.csp
 - CI 在推送到主分支和合并请求时触发，执行格式检查、静态检查（警告按错误处理）与构建，不上传任何产物；纯文档改动按 `paths-ignore` 跳过。
 - 发布由 `release.yml` 在推送 `v*` 标签或手动触发时完成。
 - 两者都不编译 Everywhere 应用，宿主取自官方 canary 安装包。
+- 分发只走本仓库的 GitHub Release：不向 Everywhere 官方模组源提交，也不生成、签名或托管自建源 `index.json`；用户手动下载新包升级，模组不做自动更新检查。
 - 发布公告写在 `RELEASE_NOTES.md`，先列全部中文条目再列全部英文条目，两版数量与顺序一一对应；`release.yml` 直接读取该文件作为 Release 说明，不使用自动生成的变更日志。
 
 ## 项目约束
