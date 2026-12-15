@@ -15,6 +15,21 @@
   <img src="https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white" alt=".NET 11" />
 </p>
 
+<p align="center">
+  <a href="https://everywhere.sylinko.com/mods/add-source?url=https%3A%2F%2Fgithub.com%2FLuoning77%2Feverywhere-mod-registry%2Freleases%2Fdownload%2Findex%2Findex.json&amp;id=luoning.mods">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://everywhere.sylinko.com/badges/source.svg?theme=dark&amp;lang=en" />
+      <img alt="Subscribe to the Everywhere mod source" src="https://everywhere.sylinko.com/badges/source.svg?theme=light&amp;lang=en" height="42" />
+    </picture>
+  </a>
+  <a href="https://everywhere.sylinko.com/mods/install/luoning.grok-oauth?sourceUrl=https%3A%2F%2Fgithub.com%2FLuoning77%2Feverywhere-mod-registry%2Freleases%2Fdownload%2Findex%2Findex.json">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://everywhere.sylinko.com/badges/mod.svg?theme=dark&amp;lang=en" />
+      <img alt="Install into Everywhere" src="https://everywhere.sylinko.com/badges/mod.svg?theme=light&amp;lang=en" height="42" />
+    </picture>
+  </a>
+</p>
+
 🌐 English | [简体中文](README.md)
 
 > **⚠️ Unofficial project. Please read the "Risk notice" at the end before use.**
@@ -24,9 +39,17 @@
 
 ## 📦 Download
 
-Prebuilt packages are produced by GitHub Actions when a `v*` tag is pushed. Grab the latest `luoning.grok-oauth-*.zip` from [Releases](https://github.com/Luoning77/grok-oauth-for-everywhere/releases) and import it on Everywhere's **Mods** page.
+**One-click install (recommended)**: click the "Install into Everywhere" badge above. The client adds the self-hosted source and installs the latest version. You can also click "Subscribe to the Everywhere mod source" first, add [Luoning77/everywhere-mod-registry](https://github.com/Luoning77/everywhere-mod-registry) to Everywhere, and install or upgrade from the Mods page afterwards.
 
-This repository's GitHub releases are the only distribution channel: the mod is not submitted to Everywhere's official mod registry and no self-hosted index is published. Upgrades are manual downloads too, since the mod never checks for updates on its own.
+**Manual download**: prebuilt packages are produced by GitHub Actions when a `v*` tag is pushed. Grab the latest `luoning.grok-oauth-*.zip` from [Releases](https://github.com/Luoning77/grok-oauth-for-everywhere/releases) and import it on Everywhere's **Mods** page.
+
+Self-hosted index URL (ECDSA P-256 signed):
+
+```text
+https://github.com/Luoning77/everywhere-mod-registry/releases/download/index/index.json
+```
+
+This mod is not distributed through Everywhere's official mod registry, which does not accept mods built on non-public integration paths.
 
 ## ✨ Features
 
