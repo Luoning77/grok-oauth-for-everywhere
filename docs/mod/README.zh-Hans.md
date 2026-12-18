@@ -12,7 +12,7 @@
 
 ## 更新
 
-这个模组只从 GitHub Release 分发，自己不会检查更新。要用新版本时，去 <https://github.com/Luoning77/grok-oauth-for-everywhere/releases> 下载新的 `luoning.grok-oauth-*.zip`，在**模组**页面导入；如果宿主提示已存在同 id 的模组，先移除旧版再导入。
+模组本身不联网检查更新。通过自建源安装的，在**模组**页面直接升级；用 zip 安装的，到 <https://github.com/Luoning77/grok-oauth-for-everywhere/releases> 下载新的 `luoning.grok-oauth-*.zip`，在**模组**页面导入，宿主提示已存在同 id 的模组时先移除旧版再导入。
 
 ## 接口配置
 

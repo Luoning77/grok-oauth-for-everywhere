@@ -6,7 +6,7 @@
 
 <p align="center">Everywhere 的 Grok 登录模组：用 SuperGrok 或 X Premium+ 账号通过 xAI OAuth 登录，在 Everywhere 里直接消耗订阅额度，不需要单独的 <code>XAI_API_KEY</code>。</p>
 
-<p align="center">登录后可在任意助手的「认证方式」中选择 Grok，支持多账号、令牌自动续期和模型目录同步；令牌保存在模组自己的加密存储里，不写入 <code>settings.json</code>。</p>
+<p align="center">登录后可在助手的「认证方式」里选中 Grok，支持多账号、令牌按需续期和模型目录同步；令牌只存放在模组自己的加密存储中，不写入 <code>settings.json</code>。</p>
 
 <p align="center">
   <a href="https://github.com/Luoning77/grok-oauth-for-everywhere/releases/latest"><img src="https://img.shields.io/github/v/release/Luoning77/grok-oauth-for-everywhere?label=release" alt="Release" /></a>
@@ -35,13 +35,17 @@
 > **⚠️ 非官方项目，使用前请阅读文末的「风险说明」。**
 > 本模组与 xAI（SpaceX Super Intelligence）、Everywhere（Sylinko）没有任何隶属或背书关系，借用的是 Grok CLI 的公开 OAuth 客户端。xAI 可能随时修改或停用该客户端，导致模组失效；xAI 对这种用法没有公开表态，账号是否受影响无法保证。风险自负，重要账号、生产或商业用途请改用官方 API Key。
 
-> 版本号由构建流程根据提交日期与 Git 记录自动生成，格式为 `YY.MM.<当月提交数>+<短哈希>`。
+> 版本号由构建流程根据提交日期与 Git 记录自动生成，格式为 `YY.MM.<当月提交数>+<短哈希>`。发行标签形如 `v26.12.13`，对应的包名为 `luoning.grok-oauth-26.12.13.zip`。
 
-## 📦 下载
+## 📦 安装
 
-**一键安装（推荐）**：点上方「一键安装至 Everywhere」徽章，客户端会添加自建源并装上最新版本；也可以先点「订阅模组源」，把 [Luoning77/everywhere-mod-registry](https://github.com/Luoning77/everywhere-mod-registry) 加进 Everywhere，之后在模组页面里自行安装与升级。
+本模组为 universal 包，面向 Everywhere 桌面端（1.0.0 及以上），Windows、macOS 与 Linux 均可加载。
 
-**手动下载**：预编译包由 GitHub Actions 在推送 `v*` 标签时构建并发布，前往 [Releases](https://github.com/Luoning77/grok-oauth-for-everywhere/releases) 下载最新的 `luoning.grok-oauth-*.zip`，在 Everywhere 的**模组**页面导入后启用。
+**一键安装（推荐）**：点上方「一键安装至 Everywhere」徽章，客户端会自动添加自建源并装上最新版本。
+
+**订阅模组源**：先点「订阅 Everywhere 模组源」，把 [Luoning77/everywhere-mod-registry](https://github.com/Luoning77/everywhere-mod-registry) 加进 Everywhere，之后在模组页面里自行安装与升级。
+
+**手动安装**：预编译包由 GitHub Actions 在推送 `v*` 标签时构建并发布，前往 [Releases](https://github.com/Luoning77/grok-oauth-for-everywhere/releases) 下载最新的 `luoning.grok-oauth-*.zip`，在 Everywhere 的**模组**页面导入后启用。宿主提示已存在同 id 的模组时，先移除旧版再导入。
 
 自建源的索引地址（已启用 ECDSA P-256 签名）：
 
@@ -51,25 +55,34 @@ https://github.com/Luoning77/everywhere-mod-registry/releases/download/index/ind
 
 本模组不在 Everywhere 官方模组源中分发，官方源也不接受这类依赖非公开接入方式的模组。
 
+## 🚀 快速开始
+
+1. 在 Everywhere 的**模组**页面启用本模组。
+2. 打开 **设置 > 模组 > Grok OAuth**，在「Grok 账号」里点登录；也可以直接在助手的**认证方式**里选 **Grok（SuperGrok）**。浏览器会打开 xAI 的授权页，同意后自动回到 Everywhere。
+3. 在助手的模型设置里把协议设为 **OpenAI (Responses API)**，**OpenAI (Chat Completions)** 也能用；接口填 `https://api.x.ai/v1`，认证方式选 **Grok（SuperGrok）**。
+4. 选择模型，默认是 `grok-4.7`。
+
+> `api.x.ai` 对你的订阅返回 402 或 403 时，把接口改成 `https://cli-chat-proxy.grok.com/v1`。
+
 ## ✨ 特性
 
 - **浏览器 PKCE 授权**：`S256` code challenge 配合 `state` 校验，回调由本机 `http://127.0.0.1:56121/callback` 接收。
 - **加密隔离存储**：令牌存放在模组自己的受保护存储里，不写入 `settings.json`。
-- **多账号管理**：可在模组设置页或任意助手的「认证方式」中登录、切换、重新授权与退出，退出时撤销 refresh token。
-- **自动续期**：遇到 `401 Unauthorized` 时单次刷新令牌并重放请求；续期因网络失败时保留本地凭据稍后重试，不会因此要求重新登录。
-- **模型目录**：登录后先从 `api.x.ai/v1/models` 拉取可用模型，失败或没有结果时改拉 `cli-chat-proxy.grok.com/v1/models`，两者都失败才回退到内置列表，默认 `grok-4.7`。
+- **多账号管理**：可在模组设置页或任意助手的「认证方式」中登录、切换、重新授权与退出；退出时先请 xAI 撤销 refresh token，确认本地令牌已删除后才从账号列表移除。
+- **按需续期**：访问令牌确实过期后，下一次请求才会续期，不提前续期，也没有后台轮询或后台重试；续期因网络问题失败时保留已保存的凭据，下次请求再试，不会因此要求重新登录。
+- **模型目录**：登录后先从 `api.x.ai/v1/models` 拉取可用模型，失败或没有结果时改拉 `cli-chat-proxy.grok.com/v1/models`，两者都失败才回退到内置列表（`grok-4.7`、`grok-4.6`、`grok-4.5`、`grok-4.3`、`grok-build-0.1`）。
 - **端点白名单**：令牌只会附加到 `api.x.ai` 或 `cli-chat-proxy.grok.com` 上的 `GET /v1/models`、`POST /v1/responses` 和 `POST /v1/chat/completions`（HTTPS）。
+- **错误信息可定位**：会话不可用时错误码会带上真实原因（例如 `session_renewal_outcome_unknown`），不再一律显示 `session_missing`。
 
-## 🚀 使用方式
+## 🔍 常见问题
 
-本模组为 universal 包，面向 Everywhere 桌面端（1.0.0 及以上），Windows、macOS 与 Linux 均可加载。
-
-1. 在 Everywhere 的**模组**页面启用本模组。
-2. 打开 **设置 > 模组 > Grok OAuth**，或在助手配置的**认证方式**中选择 **Grok（SuperGrok）** 登录。浏览器会打开授权页，确认后自动返回。
-3. 助手协议选 **OpenAI Responses**，接口填 `https://api.x.ai/v1`，认证方式选 **Grok（SuperGrok）**。
-4. 选择模型，例如 `grok-4.7`。
-
-> 如果 `api.x.ai` 对你的订阅返回 402 或 403，把接口改成 `https://cli-chat-proxy.grok.com/v1`。
+- **点了登录，浏览器没打开**：`56121` 端口可能被别的程序占着，关掉占用者再试；本机回环被防火墙拦截时也会这样。
+- **提示当前订阅无法访问这个接口**：`api.x.ai` 不接受这个套餐，换成 `https://cli-chat-proxy.grok.com/v1`；仍然失败说明该套餐不被支持，只能改用官方 API Key。
+- **提示额度已用完**：订阅额度耗尽，等额度恢复，或改用 <https://console.x.ai> 的 API Key。
+- **提示 `endpoint_not_allowed`**：接口地址不在允许范围内，检查是不是误填了其他域名或路径。
+- **提示 `session_missing` 或 `session_` 开头的错误码**：助手绑定的账号本地没有可用会话，后缀就是真实原因。`invalid_grant`、`invalid_token` 这类表示服务端明确拒绝续期，重新登录一次即可恢复。
+- **提示 `id_token_aud_mismatch`、`id_token_nonce_mismatch` 这类错误码**：身份令牌校验没通过。把错误码和版本号一起反馈到仓库 Issues，方便对照排查。
+- **模型列表是空的**：两个模型接口都拉取失败时会退回内置列表，可以稍后重新刷新。
 
 ## 🔧 构建
 
@@ -128,3 +141,7 @@ dotnet build -c Release -t:EverywherePack -p:EverywhereHost=<Everywhere.Core.csp
 
 - 本模组依 AGPL-3.0（第 15、16 条）"按现状"提供，不附带任何担保。在适用法律允许的范围内，因使用本模组导致的账号限制或封禁、额度损失、数据泄露、服务中断等后果，作者不承担责任。
 - 你的对话内容会发送给 xAI，受其条款与隐私政策约束。
+
+## 📄 许可
+
+本项目以 [AGPL-3.0](LICENSE) 发布。

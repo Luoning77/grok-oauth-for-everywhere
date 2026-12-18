@@ -12,7 +12,7 @@ Sign in with a SuperGrok or X Premium+ account and use that subscription quota i
 
 ## Updates
 
-This mod is distributed only through GitHub releases and never checks for updates on its own. To move to a new version, download the new `luoning.grok-oauth-*.zip` from <https://github.com/Luoning77/grok-oauth-for-everywhere/releases> and import it on the **Mods** page; if the host reports that a mod with the same id already exists, remove the old version first.
+The mod itself never contacts anything to check for updates. Installs made through the self-hosted source upgrade from the **Mods** page; for a zip install, download the new `luoning.grok-oauth-*.zip` from <https://github.com/Luoning77/grok-oauth-for-everywhere/releases> and import it on the **Mods** page, removing the old version first if the host reports that a mod with the same id already exists.
 
 ## Endpoint settings
 

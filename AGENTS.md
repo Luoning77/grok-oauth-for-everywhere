@@ -41,7 +41,7 @@ dotnet build -c Release -t:EverywherePack -p:EverywhereHost=<Everywhere.Core.csp
 - CI 在推送到主分支和合并请求时触发，执行格式检查、静态检查（警告按错误处理）与构建，不上传任何产物；纯文档改动按 `paths-ignore` 跳过。
 - 发布由 `release.yml` 在推送 `v*` 标签或手动触发时完成。
 - 两者都不编译 Everywhere 应用，宿主取自官方 canary 安装包。
-- 分发只走本仓库的 GitHub Release：不向 Everywhere 官方模组源提交，也不生成、签名或托管自建源 `index.json`；用户手动下载新包升级，模组不做自动更新检查。
+- 分发走本仓库的 GitHub Release，以及自建源 `Luoning77/everywhere-mod-registry`（ECDSA P-256 签名的 `index.json`）；不向 Everywhere 官方模组源提交。模组本身不联网检查更新，升级由宿主或用户手动完成。
 - 发布公告写在 `RELEASE_NOTES.md`，先列全部中文条目再列全部英文条目，两版数量与顺序一一对应；`release.yml` 直接读取该文件作为 Release 说明，不使用自动生成的变更日志。
 
 ## 项目约束
