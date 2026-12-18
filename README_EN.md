@@ -56,7 +56,7 @@ This mod is not distributed through Everywhere's official mod registry, which do
 - **Browser PKCE authorization**: an `S256` code challenge with `state` verification, returning through the loopback callback on `http://127.0.0.1:56121/callback`.
 - **Encrypted, isolated storage**: tokens live in the mod's protected store and are never written to `settings.json`.
 - **Multi-account management**: sign in, switch, reauthorize and sign out from Mod Settings or any assistant's **Authentication** selector; signing out revokes the refresh token.
-- **Automatic renewal**: a single refresh with request replay on `401 Unauthorized`, with rotating refresh token support.
+- **Automatic renewal**: a single refresh with request replay on `401 Unauthorized`; a renewal that fails on the network keeps the stored credentials for a later retry instead of forcing a new sign-in.
 - **Model catalog**: available models are fetched from `api.x.ai/v1/models` after sign-in and from `cli-chat-proxy.grok.com/v1/models` when that call fails or returns nothing, falling back to a built-in list with `grok-4.7` as default.
 - **Endpoint allow-list**: tokens are attached only to `GET /v1/models`, `POST /v1/responses`, and `POST /v1/chat/completions` on `api.x.ai` or `cli-chat-proxy.grok.com` over HTTPS.
 

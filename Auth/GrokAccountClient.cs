@@ -57,6 +57,14 @@ internal sealed class GrokAccountClient(
         return false;
     }
 
+    public AuthenticationFailure? GetFailure(Guid accountId)
+    {
+        lock (_gate)
+        {
+            return _accounts.TryGetValue(accountId, out var runtime) ? runtime.Session.Snapshot.Failure : null;
+        }
+    }
+
     public async Task RestoreAsync(CancellationToken cancellationToken)
     {
         var registry = await ReadRegistryAsync(cancellationToken).ConfigureAwait(false);

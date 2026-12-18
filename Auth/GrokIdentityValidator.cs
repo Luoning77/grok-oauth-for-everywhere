@@ -444,6 +444,34 @@ internal sealed class GrokIdentityValidator(HttpClient client)
         return GrokIdToken.Validate(token, expectedNonce, jwks, DateTimeOffset.UtcNow);
     }
 
+    internal async Task WarmupAsync(CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await GetJwksAsync(forceRefresh: false, cancellationToken).ConfigureAwait(false);
+                return;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception) when (attempt == 0)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                throw new AuthenticationException(
+                    new AuthenticationFailure(
+                        AuthenticationRecovery.RetryLater,
+                        "identity_keys_unavailable",
+                        ExchangeOutcome: TokenExchangeOutcome.NotDispatched));
+            }
+        }
+    }
+
     private async Task<OidcDiscoveryDocument> GetDiscoveryAsync(CancellationToken cancellationToken)
     {
         await _metadataLock.WaitAsync(cancellationToken).ConfigureAwait(false);

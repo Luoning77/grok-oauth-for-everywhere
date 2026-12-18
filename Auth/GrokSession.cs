@@ -5,14 +5,16 @@ using Everywhere.Authentication;
 namespace CommunityMods.LuoningGrokOauth.Auth;
 
 internal sealed class GrokSession(ICredentialPersistence store, HttpClient transport, GrokIdentityValidator identity)
-    : AuthenticationSession(store, TimeSpan.FromMinutes(2))
+    : AuthenticationSession(store, TimeSpan.Zero)
 {
-    protected override bool UsesRotatingRefreshTokens => true;
+    protected override bool UsesRotatingRefreshTokens => false;
 
     protected override async Task<TokenCredentials> RefreshCoreAsync(
         TokenCredentials credentials,
         CancellationToken cancellationToken)
     {
+        await identity.WarmupAsync(cancellationToken).ConfigureAwait(false);
+
         var (response, receivedAt) = await RequestTokenAsync(
             new Dictionary<string, string>
             {

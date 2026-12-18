@@ -94,11 +94,22 @@ internal sealed class GrokAuthenticationProvider(GrokAccountClient accounts, Gro
             !accounts.TryBind(accountId, out var session, out var lifetime))
         {
             throw new HandledChatException.AuthenticationFailure.LoginRequired(
-                new AuthenticationException(new AuthenticationFailure(AuthenticationRecovery.SignIn, "session_missing")),
+                new AuthenticationException(new AuthenticationFailure(AuthenticationRecovery.SignIn, FailureCode(accountId))),
                 new DynamicLocaleKey(LocaleKey.Error_SignInRequired));
         }
 
         return GrokResourceHandler.Create(session, lifetime, innerHandler);
+    }
+
+    private string FailureCode(Guid accountId)
+    {
+        if (accounts.GetFailure(accountId) is { } failure &&
+            GrokDiagnostics.Identifier(failure.Code) is { Length: > 0 and <= 96 } reason)
+        {
+            return $"session_{reason}";
+        }
+
+        return "session_missing";
     }
 
     public void EnrichExceptionEvidence(ChatExceptionEvidence evidence)
